@@ -1,0 +1,212 @@
+# ウェディングフォト準備ブログ Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build and publish a single Claude Artifact that lets かなさん add diary-style blog posts about preparing for a family wedding photo shoot by writing data records only — never touching the page's code.
+
+**Architecture:** One HTML/CSS/JS Artifact page declaring the `db` capability, with three client-rendered views (home / post detail / items) switched via in-page state, no reload. All content (posts, items, site config) lives in Artifact `db` collections; photos are uploaded via the Artifact tool's asset store and referenced by URL from `db` rows.
+
+**Tech Stack:** Vanilla HTML/CSS/JS, Claude Artifact `db` capability (`claude.use("db")`), Claude Artifact asset uploads (Artifact tool `asset: true` publish, not a page-side capability).
+
+**Spec:** `/Users/kanakokonishi/Claude/ブログ/ウェディングフォト準備ブログ/設計ドキュメント.md`
+
+## Global Constraints
+
+- 公開先はClaude Artifact(claude.ai上のURL)のみ。独自ドメイン不可
+- 画像アップロードは1ファイルあたり20MiBまで
+- ページが宣言するcapabilitiesは `{db: {}}` のみ(assetsのページ内宣言は不要。アップロードはClaude側で行う)
+- 配色はアイボリー・ベージュ基調、スマホ優先のレイアウト
+- 新しい記事の追加は `db` への1件書き込みのみで完結させる。ページのコード再公開は不要
+- `postDate` は執筆タイミングと独立して設定できる値
+- 撮影日を過ぎても一覧は時系列1本のまま(別アーカイブ区画を作らない)
+
+## Review Focus
+
+1. `posts` が0件の初回表示 — 一覧がクラッシュせず、素直な空状態(例:「まだ記事がありません」)を出す
+2. `config/site.shootDate` が未設定 — バッジを一切表示しない(スペック通り、何らかのプレースホルダー文字列を出さない)
+3. `postDate >= shootDate` の投稿(撮影後の記録) — カウントダウンの概念がないため、バッジなしで正常表示する(エラーにならない)
+4. 記事のサムネイル写真URLが未設定/null — 壊れた画像アイコンを出さず、プレースホルダーに差し替える
+5. `affiliateLinks` が1件以上あるのに `hasAffiliateDisclosure` が未設定/falseの投稿 — 表示側は `affiliateLinks` の有無そのものを見て広告表記を自動で出す(手動フラグ任せにしない)
+
+---
+
+### Task 1: プロジェクト雛形とdbアクセス層
+
+**Files:**
+- Create: `site/index.html`(Artifactとして公開する本体。ローカルの作業コピー)
+
+**Interfaces:**
+- Produces:
+  - `getDb(): Promise<DbNamespace | null>` — `claude.use("db")` をメモ化して返す
+  - `getSiteConfig(): Promise<SiteConfig>` — `config/site` ドキュメントを読み、存在しない場合は `{shootDate: null, familyPhoto: null, locationTag: null, title: '', subtitle: '', eyecatchLabel: ''}` を返す
+  - `setView(viewName: 'home' | 'post' | 'items', params?: {id?: string}): void` — 現在のビュー状態を変更し再描画する
+  - `renderApp(): void` — 現在のビュー状態に応じて適切な `render*` 関数を呼ぶ(Task 2〜4で実装する関数を呼び出す側)
+
+- [ ] **Step 1: artifact-designスキルを読む**(まだこのセッションで読んでいなければ)。Artifactツールの仕様上、ページを書く前に必須。
+
+- [ ] **Step 2: `site/index.html` の骨格を作成**
+  - `<!doctype html>` から始まる完全なHTMLドキュメント。`<title>`はアーティファクトの名前(例:「家族3人、ドレスを着る日まで。」)。
+  - `getDb()` / `getSiteConfig()` / `setView()` / `renderApp()` を実装。`renderApp()` は、この時点ではTask2〜4がまだ無いため、現在のビュー名をそのまま画面に出すだけの仮実装でよい。
+
+- [ ] **Step 3: Artifactとして公開する**
+  `capabilities: {db: {}}` を指定してArtifactツールで公開する(`icon`と`description`も設定)。
+
+- [ ] **Step 4: db配線の動作確認**
+  `ArtifactData` の `list` で `config` コレクションと `posts` コレクションを読み、どちらも0件であることを確認する(まだ何も書き込んでいないため)。
+  Expected: どちらも空配列。エラーが出ないこと。
+
+- [ ] **Step 5: ブラウザでの表示確認**
+  ビルトインブラウザでアーティファクトURLを開き、JSコンソールにエラーが出ていないことを確認する。
+
+- [ ] **Step 6: ローカルにコミット**
+
+```bash
+cd "/Users/kanakokonishi/Claude/ブログ/ウェディングフォト準備ブログ"
+git add site/index.html
+git commit -m "feat: scaffold artifact shell with db access layer"
+```
+
+---
+
+### Task 2: トップページ(ヒーロー+記事一覧+カウントダウンバッジ)
+
+**Files:**
+- Modify: `site/index.html`
+
+**Interfaces:**
+- Consumes: `getDb()`, `getSiteConfig()`, `setView()`(Task 1)
+- Produces:
+  - `computeBadge(post: Post, siteConfig: SiteConfig, today: Date): {type: 'countdown' | 'retro' | 'none', label: string}`
+    - `siteConfig.shootDate` が null → `{type: 'none'}`
+    - `post.postDate >= siteConfig.shootDate` → `{type: 'none'}`(撮影後の記録。Review Focus #3)
+    - `today < siteConfig.shootDate` → `{type: 'countdown', label: `撮影まであと${post.daysUntilShoot}日`}`
+    - `today >= siteConfig.shootDate`(かつ上記のpostDate条件を満たす=撮影前の記事) → `{type: 'retro', label: '撮影までの記録'}`
+  - `renderHome(container: HTMLElement, siteConfig: SiteConfig, posts: Post[]): void` — ヒーロー(家族写真・`locationTag`・`eyecatchLabel`・`title`・`subtitle`)+ `postDate` 降順の記事一覧 + アイテムまとめへの導線(`setView('items')`)を描画
+  - `renderPostCard(post: Post, badge: ReturnType<typeof computeBadge>): string` — カード1件分のHTML文字列。サムネイルは `post.photos[0]` が無ければプレースホルダー画像(Review Focus #4)
+
+- [ ] **Step 1: `computeBadge` を実装し、Task 1のStep 4で確認した空db状態のまま一度公開して、空状態の見え方を確認する**
+  Expected: 記事0件でも「まだ記事がありません」等の文言が出て、クラッシュしない(Review Focus #1)。
+
+- [ ] **Step 2: テストデータを `ArtifactData` の `batch` で投入**
+  - `config/site`: `shootDate` を数日後の日付に設定、`title`/`subtitle`/`eyecatchLabel`/`locationTag`/`familyPhoto`(仮URLでよい)を設定
+  - `posts`: 撮影前の記事を2件(`daysUntilShoot` をそれぞれ設定。うち1件は `photos: []` にしてサムネイル無しにする)、撮影後日付(`postDate >= shootDate`)の記事を1件(`daysUntilShoot` なし)
+
+- [ ] **Step 3: ブラウザで確認**
+  撮影前の2件に「撮影まであと◯日」バッジ、撮影後日付の1件にはバッジなしで表示されることを screenshot で確認する(Review Focus #3)。写真無しの1件はサムネイルがプレースホルダーで表示され、壊れた画像アイコンが出ないことも確認する(Review Focus #4)。
+
+- [ ] **Step 4: `config/site.shootDate` を `null` に更新して再確認**
+  3件ともバッジが一切出ないことを確認する(Review Focus #2)。
+
+- [ ] **Step 5: `shootDate` を過去日に更新して再確認**
+  撮影前の2件が「撮影までの記録」ラベルに切り替わることを確認する。
+
+- [ ] **Step 6: コミット**
+
+```bash
+git add site/index.html
+git commit -m "feat: render home hero and post list with countdown badge"
+```
+
+---
+
+### Task 3: 記事個別ページ
+
+**Files:**
+- Modify: `site/index.html`
+
+**Interfaces:**
+- Consumes: `getDb()`, `setView()`(Task 1)
+- Produces:
+  - `renderPostDetail(container: HTMLElement, post: Post): void` — 本文・写真複数枚(各枚 `src` が無ければプレースホルダー)・戻るリンク(`setView('home')`)を描画。`post.affiliateLinks?.length > 0` のとき、`post.hasAffiliateDisclosure` の値に関わらず広告表記ブロックを自動描画する(Review Focus #5)
+
+- [ ] **Step 1: `renderPostDetail` を実装**
+
+- [ ] **Step 2: テストデータを追加/更新**
+  Task 2で入れた記事のうち1件に、写真2枚(うち1枚はURLを空にする)と `affiliateLinks` を1件追加し、`hasAffiliateDisclosure` は明示的に `false` のままにする。
+
+- [ ] **Step 3: ブラウザで確認**
+  - 写真が空の1枚はプレースホルダーで表示され、壊れた画像アイコンが出ない(Review Focus #4)
+  - `hasAffiliateDisclosure: false` のままでも広告表記が表示される(Review Focus #5)
+
+- [ ] **Step 4: コミット**
+
+```bash
+git add site/index.html
+git commit -m "feat: render post detail view with photos and ad disclosure"
+```
+
+---
+
+### Task 4: アイテムまとめページ
+
+**Files:**
+- Modify: `site/index.html`
+
+**Interfaces:**
+- Consumes: `getDb()`, `setView()`(Task 1)
+- Produces:
+  - `renderItemsPage(container: HTMLElement, items: Item[]): void` — アイテムカード一覧(名前・写真・ひとこと・リンク)。写真が無いカードはプレースホルダー(Review Focus #4)
+
+- [ ] **Step 1: `renderItemsPage` を実装**
+
+- [ ] **Step 2: テストデータを投入**
+  `items` コレクションに2件(1件は写真あり、1件は写真なし)
+
+- [ ] **Step 3: ブラウザで確認**
+  トップページ下部の導線からアイテムページへ遷移でき、写真なしの1件がプレースホルダーで表示されることを確認する。
+
+- [ ] **Step 4: コミット**
+
+```bash
+git add site/index.html
+git commit -m "feat: render favorite items page"
+```
+
+---
+
+### Task 5: ビジュアル仕上げ
+
+**Files:**
+- Modify: `site/index.html`(`<style>` ブロックのみ)
+
+**Interfaces:**
+- Consumes/Produces: なし(既存の関数のHTML構造に対するCSSのみ変更)
+
+- [ ] **Step 1: アイボリー・ベージュ基調、余白のある雑誌風のCSSを実装**
+  参考イメージの要素(ヒーロー写真の角丸+位置タグ、`eyecatchLabel`の小さい文字、大きいタイトル、カードのバッジのピル型表示)を反映する。
+
+- [ ] **Step 2: モバイル幅で確認**
+  ビルトインブラウザのviewportをmobileプリセット(375px)にして、ホーム・記事詳細・アイテムページそれぞれをスクリーンショットし、横スクロールが出ないこと・文字が読めることを確認する。
+
+- [ ] **Step 3: コミット**
+
+```bash
+git add site/index.html
+git commit -m "style: apply ivory/beige magazine-style visual design"
+```
+
+---
+
+### Task 6: 本番データへの差し替えと最終確認・引き渡し
+
+**Files:**
+- Modify: `site/index.html`(あれば最終修正のみ)
+
+- [ ] **Step 1: テストデータを削除**
+  Task 2〜4で投入したテスト用の `posts` / `items` を `ArtifactData` の `delete`/`batch` で削除する。
+
+- [ ] **Step 2: `config/site` を本番の初期値に更新**
+  `title`/`subtitle`/`eyecatchLabel` をかなさんが見せてくれた参考イメージの文言をベースに設定。`shootDate`・`familyPhoto`・`locationTag` は未確定なのでいったん `null`(バッジ非表示・ヒーロー写真はプレースホルダー表示のまま、Review Focus #2がここでも効く)。
+
+- [ ] **Step 3: artifact-capabilitiesスキルの「Verify before you hand over the link」に従い最終確認**
+  `posts` / `items` / `config` 各コレクションを通常レベルで `list` し、ルール上一般の閲覧者に隠れるものが無いこと(このアーティファクトはデフォルトルールで、閲覧は誰でも可・書き込みはEditor以上のみのため、隠す対象が無いこと自体を確認する)を確認する。
+
+- [ ] **Step 4: かなさんに公開URLと運用メモを渡す**
+  設計ドキュメントの「運用フロー」セクションを、実際の記事追加のたびに参照できる形で案内する。
+
+- [ ] **Step 5: 最終コミット**
+
+```bash
+git add -A
+git commit -m "chore: switch to production config, clear seed data"
+```
