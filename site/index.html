@@ -163,7 +163,7 @@
   .items-entry .heading { font-family: var(--font-display); font-size: 1.1rem; }
   .items-entry .desc { color: var(--muted); font-size: 0.82rem; }
   .back-link { font-size: 0.85rem; font-weight: 500; text-decoration: none; }
-  .detail-title { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.5; margin: 12px 0 4px; }
+  .detail-title { font-family: var(--font-body); font-weight: 700; font-size: 1.5rem; line-height: 1.5; margin: 12px 0 4px; }
   .detail-blocks { display: flex; flex-direction: column; gap: 16px; }
   .detail-text { line-height: 2; font-size: 0.95rem; white-space: pre-wrap; margin: 0; }
   .detail-photo { border-radius: 16px; overflow: hidden; background: var(--surface-2); aspect-ratio: 4/3; }
@@ -194,12 +194,13 @@
   .main-visual-wrap { margin-top: 4px; }
   .toc { display: flex; flex-direction: column; gap: 7px; background: var(--surface-2); border-radius: 14px; padding: 14px 16px; }
   .toc-link { font-size: 0.84rem; color: var(--fg); text-decoration: none; }
-  .toc-link::before { content: '・'; color: var(--accent); margin-right: 2px; }
 
   /* 記事詳細: 写真枠共通(メインビジュアル・比較・ギャラリー・LINEスクショ) */
   .detail-photo, .main-visual, .gallery-photo, .line-screenshot-photo, .compare-photo {
     border-radius: 16px; overflow: hidden; background: var(--surface-2);
   }
+  /* 写真未設定・非プレビュー時: ラベルは出さず、間隔(スペース)だけ確保する */
+  .photo-slot-empty { background: transparent; }
   .detail-photo img, .main-visual img, .gallery-photo img, .line-screenshot-photo img, .compare-photo img {
     width: 100%; height: 100%; object-fit: cover; display: block;
   }
@@ -428,7 +429,10 @@
 
   function photoSlot(spec, className, isPreview) {
     spec = spec || {};
-    if (!window.shouldRenderPhoto(spec.url, isPreview)) return null;
+    if (!window.shouldRenderPhoto(spec.url, isPreview)) {
+      // 公開時は番号入りラベルを出さず、段落の切れ目が分かるよう空間だけ確保する。
+      return el('div', { class: className + ' photo-slot-empty' });
+    }
     var safe = window.safeUrl(spec.url);
     var box = el('div', { class: className });
     if (safe) {
@@ -651,6 +655,8 @@
 
     var mv = post.mainVisual ? photoSlot(post.mainVisual, 'main-visual', isPreview) : null;
     if (mv) root.appendChild(el('div', { class: 'main-visual-wrap' }, [mv]));
+
+    if (post.intro) root.appendChild(el('p', { class: 'detail-text', text: post.intro }));
 
     var tocItems = window.buildToc(post.body);
     if (tocItems.length > 0) {
