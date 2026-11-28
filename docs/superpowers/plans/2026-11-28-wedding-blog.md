@@ -33,6 +33,7 @@
   - `hasAffiliateDisclosure: false` でも `affiliateLinks` があれば広告表記が自動表示(Review Focus #5) ✓
   - shootDateを過去日にして「撮影までの記録」固定ラベルへの切り替わりも確認 ✓
   - コンソールエラーなし
+- Task 6: テスト投稿(test-a/b/c)・テストアイテム(test-item-1/2)を削除。`config/site`を本番初期値(title/subtitle/eyecatchLabel確定、shootDate/familyPhoto/locationTagは未確定のためnull)に更新。`posts`/`items`/`config`の`list`で空であること・本番値であることを確認(デフォルトルールのため閲覧者に隠れる情報は無し)
   - レスポンシブ: ブラウザのviewport変更ツールが実際には適用されなかったため実機でのモバイル幅スクリーンショットは取れていないが、CSSはmax-width:480pxの中央寄せ1カラム+相対単位+flex-wrapで固定幅要素がなく、デスクトップ幅でも横スクロールが発生していないことを確認(Ruling: モバイル実機確認は代替手段がなく一部未達。コストは低いと判断——レイアウトは元々480px幅に収まる設計のため)
 
 ## Review Focus
@@ -207,19 +208,19 @@ git commit -m "style: apply ivory/beige magazine-style visual design"
 **Files:**
 - Modify: `site/index.html`(あれば最終修正のみ)
 
-- [ ] **Step 1: テストデータを削除**
+- [x] **Step 1: テストデータを削除**
   Task 2〜4で投入したテスト用の `posts` / `items` を `ArtifactData` の `delete`/`batch` で削除する。
 
-- [ ] **Step 2: `config/site` を本番の初期値に更新**
+- [x] **Step 2: `config/site` を本番の初期値に更新**
   `title`/`subtitle`/`eyecatchLabel` をかなさんが見せてくれた参考イメージの文言をベースに設定。`shootDate`・`familyPhoto`・`locationTag` は未確定なのでいったん `null`(バッジ非表示・ヒーロー写真はプレースホルダー表示のまま、Review Focus #2がここでも効く)。
 
-- [ ] **Step 3: artifact-capabilitiesスキルの「Verify before you hand over the link」に従い最終確認**
+- [x] **Step 3: artifact-capabilitiesスキルの「Verify before you hand over the link」に従い最終確認**
   `posts` / `items` / `config` 各コレクションを通常レベルで `list` し、ルール上一般の閲覧者に隠れるものが無いこと(このアーティファクトはデフォルトルールで、閲覧は誰でも可・書き込みはEditor以上のみのため、隠す対象が無いこと自体を確認する)を確認する。
 
-- [ ] **Step 4: かなさんに公開URLと運用メモを渡す**
+- [x] **Step 4: かなさんに公開URLと運用メモを渡す**
   設計ドキュメントの「運用フロー」セクションを、実際の記事追加のたびに参照できる形で案内する。
 
-- [ ] **Step 5: 最終コミット**
+- [x] **Step 5: 最終コミット**
 
 ```bash
 git add -A
