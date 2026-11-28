@@ -27,3 +27,7 @@ test('null/undefined/空文字は空文字のまま', () => {
 test('前後の空白や大文字小文字が混ざったjavascript:も弾く', () => {
   assert.strictEqual(safeUrl('  JavaScript:alert(1)'), '');
 });
+
+test('/_blob/ で始まるArtifact自身のアップロード画像はそのまま返す', () => {
+  assert.strictEqual(safeUrl('/_blob/6421ad898559c9e661633b9836c96c6f'), '/_blob/6421ad898559c9e661633b9836c96c6f');
+});

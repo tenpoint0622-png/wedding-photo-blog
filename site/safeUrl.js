@@ -4,6 +4,7 @@ function safeUrl(url) {
   if (typeof url !== 'string') return '';
   var trimmed = url.trim();
   if (/^(https?:|data:)/i.test(trimmed)) return trimmed;
+  if (trimmed.indexOf('/_blob/') === 0) return trimmed;
   return '';
 }
 
