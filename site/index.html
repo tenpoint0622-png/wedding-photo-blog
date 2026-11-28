@@ -186,6 +186,77 @@
   .item-photo .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.3rem; }
   .item-name { font-weight: 700; font-size: 0.95rem; margin: 0 0 4px; }
   .item-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin: 0 0 4px; }
+
+  /* 記事詳細: DAYバッジ・サブタイトル・メインビジュアル・目次 */
+  .detail-badges { display: flex; gap: 8px; margin-top: 4px; }
+  .badge.day-badge { background: var(--accent); color: #FFF; }
+  .detail-subtitle { color: var(--muted); font-size: 0.88rem; line-height: 1.7; margin: 4px 0 0; }
+  .main-visual-wrap { margin-top: 4px; }
+  .toc { display: flex; flex-direction: column; gap: 7px; background: var(--surface-2); border-radius: 14px; padding: 14px 16px; }
+  .toc-link { font-size: 0.84rem; color: var(--fg); text-decoration: none; }
+  .toc-link::before { content: '・'; color: var(--accent); margin-right: 2px; }
+
+  /* 記事詳細: 写真枠共通(メインビジュアル・比較・ギャラリー・LINEスクショ) */
+  .detail-photo, .main-visual, .gallery-photo, .line-screenshot-photo, .compare-photo {
+    border-radius: 16px; overflow: hidden; background: var(--surface-2);
+  }
+  .detail-photo img, .main-visual img, .gallery-photo img, .line-screenshot-photo img, .compare-photo img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .detail-photo .placeholder, .main-visual .placeholder, .gallery-photo .placeholder,
+  .line-screenshot-photo .placeholder, .compare-photo .placeholder {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 0.78rem; text-align: center; padding: 12px; line-height: 1.6;
+  }
+  .main-visual { aspect-ratio: 3 / 2; }
+  .gallery-photo { aspect-ratio: 3 / 4; flex: 0 0 72%; scroll-snap-align: center; }
+  .compare-photo { aspect-ratio: 1 / 1; }
+  .line-screenshot-photo { aspect-ratio: 9 / 16; max-width: 320px; margin: 0 auto; }
+
+  /* 記事本文: 見出し */
+  .section-heading { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; margin: 8px 0 0; line-height: 1.6; scroll-margin-top: 16px; }
+
+  /* 記事本文: Before/After比較 */
+  .photo-compare { display: flex; gap: 10px; }
+  .compare-side { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; }
+  .compare-label { text-align: center; font-size: 0.76rem; color: var(--muted); margin: 0; }
+
+  /* 記事本文: スワイプギャラリー */
+  .gallery-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .gallery-scroll::-webkit-scrollbar { display: none; }
+
+  /* 記事本文: 予算などのハイライト表示 */
+  .highlight-badge { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+  .highlight-label { font-size: 0.76rem; color: var(--muted); margin: 0; letter-spacing: 0.04em; }
+  .highlight-value { font-size: 1.3rem; font-weight: 700; color: var(--accent); margin: 0; font-family: var(--font-display); }
+  .highlight-note { font-size: 0.74rem; color: var(--muted); margin: 0; }
+
+  /* 記事本文: 読者への問いかけ */
+  .reader-question { background: var(--surface-2); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .reader-question-text { margin: 0; line-height: 1.8; font-size: 0.95rem; }
+  .reader-question-link { align-self: flex-start; font-size: 0.85rem; font-weight: 500; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 999px; text-decoration: none; }
+
+  /* 記事本文: PR/アフィリエイトの自然な紹介 */
+  .pr-block { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .pr-disclosure { font-size: 0.72rem; color: var(--muted); margin: 0; }
+  .pr-heading { font-family: var(--font-display); font-size: 1.05rem; margin: 0; }
+  .pr-children { display: flex; flex-direction: column; gap: 14px; }
+  .pr-button { align-self: flex-start; font-size: 0.85rem; font-weight: 500; color: var(--accent); text-decoration: underline; }
+
+  /* 記事本文: 準備チェックリスト */
+  .checklist { display: flex; flex-direction: column; gap: 14px; }
+  .checklist-group-title { font-weight: 700; font-size: 0.9rem; margin: 0 0 4px; }
+  .checklist-item { margin: 0; font-size: 0.88rem; line-height: 1.9; }
+  .checklist-item.done { color: var(--fg); }
+  .checklist-item.todo { color: var(--muted); }
+
+  /* 記事本文: 結び */
+  .closing-block { padding-block: 20px 8px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+  .closing-emphasis { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; margin: 0; color: var(--accent); }
+
+  /* 記事詳細: 前後記事ナビ */
+  .prev-next-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; font-size: 0.82rem; }
+  .prev-next-link { text-decoration: none; font-weight: 500; }
 </style>
 
 <div id="app" class="page"></div>
@@ -193,6 +264,9 @@
 <script src="computeBadge.js"></script>
 <script src="safeUrl.js"></script>
 <script src="heroCountdown.js"></script>
+<script src="toc.js"></script>
+<script src="prevNext.js"></script>
+<script src="photoVisible.js"></script>
 <script>
 (function () {
   // ---- db アクセス層 ----
@@ -235,8 +309,12 @@
     dbUnavailable: false
   };
 
+  // プレビューモード(写真未設定の仮枠を見せる)は、クエリ文字列ではなくハッシュ末尾の
+  // トークンで判定する。Artifactの埋め込みiframeにはクエリ文字列が渡らず、
+  // またハッシュに「&」「=」を含めると親フレーム側で正しく中継されないため(2026-11-29確認)、
+  // 記号を含まない末尾トークンを使う。例: #post-day01-preview1
   function parseHash() {
-    var h = location.hash.replace(/^#/, '');
+    var h = location.hash.replace(/^#/, '').replace(/-preview1$/, '');
     if (h === 'items') return { name: 'items' };
     if (h.indexOf('post-') === 0) return { name: 'post', id: h.slice(5) };
     return { name: 'home' };
@@ -333,6 +411,34 @@
     return box;
   }
 
+  // 記事本文中の「写真番号つき」の写真枠。
+  // URL未設定のときは、プレビューモード(?preview=1)でだけ番号入りの仮枠を見せ、
+  // 一般公開では何も表示しない(未完成の見た目を出さないため)。
+  function isPreviewMode() {
+    return /-preview1$/.test(location.hash);
+  }
+
+  function photoSlot(spec, className, isPreview) {
+    spec = spec || {};
+    if (!window.shouldRenderPhoto(spec.url, isPreview)) return null;
+    var safe = window.safeUrl(spec.url);
+    var box = el('div', { class: className });
+    if (safe) {
+      var img = el('img', { src: safe, loading: 'lazy', alt: '' });
+      img.addEventListener('error', function () {
+        box.innerHTML = '';
+        box.appendChild(el('div', { class: 'placeholder', text: '写真を読み込めませんでした' }));
+      });
+      box.appendChild(img);
+    } else {
+      var label = spec.photoNumber
+        ? ('【写真' + spec.photoNumber + '】' + (spec.placeholderLabel || ''))
+        : (spec.placeholderLabel || '写真準備中');
+      box.appendChild(el('div', { class: 'placeholder', text: label }));
+    }
+    return box;
+  }
+
   function loadingOrUnavailable(status, emptyMessage) {
     if (status === 'loading') return el('div', { class: 'empty-state', text: '読み込み中です…' });
     if (status === 'unavailable') return el('div', { class: 'empty-state', text: '読み込めませんでした。少し時間をおいて開き直してください。' });
@@ -402,18 +508,99 @@
     });
   }
 
-  function renderBodyBlock(block) {
+  function renderBodyBlock(block, isPreview) {
     if (!block) return null;
+
+    if (block.type === 'heading') {
+      return el('h3', { class: 'section-heading', id: block.id, text: block.label || '' });
+    }
+
     if (block.type === 'photo') {
-      return el('div', {}, [
-        photoBox(block.url, 'detail-photo'),
-        block.caption ? el('p', { class: 'photo-caption', text: block.caption }) : null
+      var photo = photoSlot(block, 'detail-photo', isPreview);
+      if (!photo) return null;
+      return el('div', {}, [photo, block.caption ? el('p', { class: 'photo-caption', text: block.caption }) : null]);
+    }
+
+    if (block.type === 'photoCompare') {
+      var beforeBox = photoSlot(block.before, 'detail-photo compare-photo', isPreview);
+      var afterBox = photoSlot(block.after, 'detail-photo compare-photo', isPreview);
+      if (!beforeBox && !afterBox) return null;
+      var row = el('div', { class: 'photo-compare' });
+      if (beforeBox) row.appendChild(el('div', { class: 'compare-side' }, [beforeBox, block.before && block.before.label ? el('p', { class: 'compare-label', text: block.before.label }) : null]));
+      if (afterBox) row.appendChild(el('div', { class: 'compare-side' }, [afterBox, block.after && block.after.label ? el('p', { class: 'compare-label', text: block.after.label }) : null]));
+      return row;
+    }
+
+    if (block.type === 'gallery') {
+      var photos = Array.isArray(block.photos) ? block.photos : [];
+      var items = photos.map(function (p) { return photoSlot(p, 'detail-photo gallery-photo', isPreview); }).filter(Boolean);
+      if (items.length === 0) return null;
+      return el('div', { class: 'gallery-scroll' }, items);
+    }
+
+    if (block.type === 'lineScreenshot') {
+      var shot = photoSlot(block, 'detail-photo line-screenshot-photo', isPreview);
+      if (!shot) return null;
+      return el('div', { class: 'line-screenshot' }, [shot]);
+    }
+
+    if (block.type === 'highlight') {
+      return el('div', { class: 'highlight-badge' }, [
+        block.label ? el('p', { class: 'highlight-label', text: block.label }) : null,
+        el('p', { class: 'highlight-value', text: block.value || '' }),
+        block.note ? el('p', { class: 'highlight-note', text: block.note }) : null
       ]);
     }
+
+    if (block.type === 'readerQuestion') {
+      var dmHref = window.safeUrl(block.dmUrl);
+      return el('div', { class: 'reader-question' }, [
+        el('p', { class: 'reader-question-text', text: block.text || '' }),
+        dmHref ? el('a', { class: 'reader-question-link', href: dmHref, text: block.dmLabel || 'DMで教えてください' }) : null
+      ]);
+    }
+
+    if (block.type === 'pr') {
+      var children = Array.isArray(block.children) ? block.children : [];
+      var childNodes = children.map(function (c) { return renderBodyBlock(c, isPreview); }).filter(Boolean);
+      var btnHref = window.safeUrl(block.buttonUrl);
+      return el('div', { class: 'pr-block' }, [
+        el('p', { class: 'pr-disclosure', text: block.disclosure || 'PR・アフィリエイト広告を含みます' }),
+        block.heading ? el('p', { class: 'pr-heading', text: block.heading }) : null,
+        el('div', { class: 'pr-children' }, childNodes),
+        btnHref ? el('a', { class: 'pr-button', href: btnHref, text: block.buttonLabel || 'くわしく見る' }) : null
+      ]);
+    }
+
+    if (block.type === 'checklist') {
+      var groups = Array.isArray(block.groups) ? block.groups : [];
+      var wrap = el('div', { class: 'checklist' });
+      groups.forEach(function (g) {
+        var list = el('div', { class: 'checklist-group' }, [
+          el('p', { class: 'checklist-group-title', text: g.title || '' })
+        ]);
+        (g.items || []).forEach(function (item) {
+          var cls = 'checklist-item' + (item.done === true ? ' done' : (item.done === false ? ' todo' : ''));
+          var mark = item.done === true ? '✓' : (item.done === false ? '○' : '・');
+          list.appendChild(el('p', { class: cls, text: mark + ' ' + (item.label || '') }));
+        });
+        wrap.appendChild(list);
+      });
+      return wrap;
+    }
+
+    if (block.type === 'closing') {
+      return el('div', { class: 'closing-block' }, [
+        block.text ? el('p', { class: 'detail-text', text: block.text }) : null,
+        block.emphasis ? el('p', { class: 'closing-emphasis', text: block.emphasis }) : null
+      ]);
+    }
+
     return el('p', { class: 'detail-text', text: block.text || '' });
   }
 
   function renderPostDetail(root, postId) {
+    var isPreview = isPreviewMode();
     root.appendChild(el('a', { class: 'back-link', href: '#home' }, [document.createTextNode('← トップに戻る')]));
 
     if (state.postsStatus !== 'ready') {
@@ -426,7 +613,33 @@
       return;
     }
 
+    var badge = window.computeBadge(post, state.siteConfig, new Date());
+    var badgeRow = el('div', { class: 'detail-badges' }, [
+      post.dayLabel ? el('span', { class: 'badge day-badge', text: post.dayLabel }) : null,
+      badge.type !== 'none' ? el('span', { class: 'badge', text: badge.label }) : null
+    ]);
+    root.appendChild(badgeRow);
+
     root.appendChild(el('h2', { class: 'detail-title', text: post.title || '' }));
+    if (post.subtitle) root.appendChild(el('p', { class: 'detail-subtitle', text: post.subtitle }));
+
+    var mv = post.mainVisual ? photoSlot(post.mainVisual, 'main-visual', isPreview) : null;
+    if (mv) root.appendChild(el('div', { class: 'main-visual-wrap' }, [mv]));
+
+    var tocItems = window.buildToc(post.body);
+    if (tocItems.length > 0) {
+      var tocNav = el('nav', { class: 'toc' });
+      tocItems.forEach(function (item) {
+        var link = el('a', { class: 'toc-link', href: '#', text: item.label });
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          var target = document.getElementById(item.id);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        tocNav.appendChild(link);
+      });
+      root.appendChild(tocNav);
+    }
 
     var hasLinks = post.affiliateLinks && post.affiliateLinks.length > 0;
     if (hasLinks) root.appendChild(disclosureNode());
@@ -434,7 +647,10 @@
     var blocks = Array.isArray(post.body) ? post.body : [];
     if (blocks.length > 0) {
       var blockWrap = el('div', { class: 'detail-blocks' });
-      blocks.forEach(function (block) { blockWrap.appendChild(renderBodyBlock(block)); });
+      blocks.forEach(function (block) {
+        var node = renderBodyBlock(block, isPreview);
+        if (node) blockWrap.appendChild(node);
+      });
       root.appendChild(blockWrap);
     }
 
@@ -446,6 +662,13 @@
       });
       root.appendChild(linksBox);
     }
+
+    var pn = window.getPrevNext(state.posts, post.id);
+    root.appendChild(el('div', { class: 'prev-next-nav' }, [
+      pn.prev ? el('a', { class: 'prev-next-link', href: '#post-' + pn.prev.id, text: '← 前の記事' }) : el('span'),
+      el('a', { class: 'prev-next-link', href: '#home', text: '記事一覧' }),
+      pn.next ? el('a', { class: 'prev-next-link', href: '#post-' + pn.next.id, text: '次の記事 →' }) : el('span')
+    ]));
   }
 
   // ---- 画面: アイテムまとめ ----

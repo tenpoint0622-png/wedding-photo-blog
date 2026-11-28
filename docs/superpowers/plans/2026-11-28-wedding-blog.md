@@ -242,3 +242,30 @@ git commit -m "style: apply ivory/beige magazine-style visual design"
 git add -A
 git commit -m "chore: switch to production config, clear seed data"
 ```
+
+---
+
+## 追記(2026-11-29): DAY 01記事の追加(本文ブロック拡張)
+
+元のプランの6タスクは完了済み。今回はその後の追加作業として、かなさんから詳細な記事構成指示(ブログ全体のコンセプト再確認+DAY 01の見出し構成・チェックリスト・PR表記・読者への問いかけ等を含む)を受け、ネイティブ実行で対応した。重い計画書・サブエージェントは使わず、このファイルへの追記で記録する(既存のRulingを踏襲)。
+
+### 実施内容
+
+- 設計ドキュメントに2026-11-29の追記セクションを追加(`posts`スキーマ拡張、本文ブロック種追加、プレビューモードの仕様、前後記事ナビの仕様)
+- TDD: 3つの新規純粋関数を追加、各RED→GREEN確認後に実装
+  - `site/toc.js`(`buildToc`) — `site/toc.test.js` 4ケース
+  - `site/prevNext.js`(`getPrevNext`) — `site/prevNext.test.js` 5ケース
+  - `site/photoVisible.js`(`shouldRenderPhoto`) — `site/photoVisible.test.js` 4ケース
+  - 実行: `node --test` で全36ケース(既存24+新規13、内訳はテストファイル参照)がPASS
+- `site/index.html` を拡張: 新しい本文ブロック種(`heading`/`photoCompare`/`gallery`/`lineScreenshot`/`highlight`/`readerQuestion`/`pr`/`checklist`/`closing`)のレンダラー、記事ごとの`dayLabel`/`subtitle`/`mainVisual`表示、目次(`buildToc`を使用、クリックは`scrollIntoView`でハッシュを変えない)、前後記事ナビ(`getPrevNext`を使用)を追加
+- **Ruling**: プレビューモードの切り替えをクエリ文字列(`?preview=1`)で実装したところ、Artifactの埋め込みiframeには親ページのクエリ文字列が渡らず機能しないことを実機確認(Claude in Chromeで検証)。ハッシュ方式に切り替えたが、最初に試した`#post-day01&preview=1`(`&`/`=`を含む形式)も、親フレーム側の中継でホーム画面に落ちてしまう不具合を確認。記号を含まない末尾トークン`-preview1`(例: `#post-day01-preview1`)に変更して解決。コストが読めない実機依存の挙動だったため、設計ドキュメントにも技術的制約として明記した。
+- DAY 01記事データを`ArtifactData`で`posts/day01`に投入。本文の語り部分(01〜04・06の段落、PRの体験談)はかなさんの原稿が未着のため`［本文準備中：…］`の仮テキストとし、チェックリスト・読者への問いかけ・PR見出し/ボタン文言・予算表記など「確定済みの文言」は指示どおりそのまま使用。写真14枚はすべて`url:null`(プレースホルダーのみ、公開時は非表示)。
+- Claude in Chromeで実アーティファクトを開き、プレビューモード(`-preview1`)で全ブロック(メインビジュアル・比較写真・ギャラリー・予算バッジ・LINEスクショ枠・読者への問いかけ・PRブロック・チェックリスト・結び)の見た目を確認、さらに通常モード(公開相当)で未設定写真がすべて非表示になること、前後記事ナビ(記事が1件のみのため「記事一覧」だけ表示されること)を確認した。
+- 検証コマンド: `cd site && node --test`(全36件PASS)、`node --check`相当のinline script構文チェック(手動抽出スクリプトで実施、エラーなし)
+
+### 残課題(かなさんへの確認・原稿待ち)
+
+- 01〜04・06の本文、PRブロックの体験談テキスト: かなさんの原稿待ち
+- 写真01〜14: かなさんから写真をもらい次第、該当`photoNumber`の`url`を差し替え
+- ごぼうスープの商品URL(`pr.buttonUrl`)、Instagram DMリンク(`readerQuestion.dmUrl`): 未設定
+- ドレス試着写真(05〜07)は「撮影当日までのお楽しみ」の可能性があるとの要望どおり、後から自由に差し替え可能な構造(gallery内の各photoを個別更新)にしてある
