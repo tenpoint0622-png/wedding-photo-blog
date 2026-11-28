@@ -47,14 +47,19 @@
     margin: 0 auto;
     padding-left: max(20px, env(safe-area-inset-left, 0px));
     padding-right: max(20px, env(safe-area-inset-right, 0px));
-    padding-block: 28px 48px;
+    padding-block: 20px 48px;
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 22px;
+  }
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
   .hero-photo {
     position: relative;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 4 / 3;
     border-radius: 20px;
     overflow: hidden;
     background: var(--surface-2);
@@ -84,17 +89,19 @@
   h1.title {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 1.9rem;
-    line-height: 1.45;
+    font-size: clamp(1.1rem, 6.2vw, 1.8rem);
+    line-height: 1.4;
     text-align: center;
-    text-wrap: balance;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     margin: 0;
   }
   .subtitle {
     color: var(--muted);
     text-align: center;
     font-size: 0.9rem;
-    line-height: 1.8;
+    line-height: 1.7;
     margin: 0;
   }
   .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
@@ -344,12 +351,15 @@
     if (cfg.locationTag) {
       hero.appendChild(el('div', { class: 'location-tag', text: cfg.locationTag }));
     }
-    root.appendChild(hero);
 
-    if (cfg.eyecatchLabel) root.appendChild(el('div', { class: 'eyecatch', text: cfg.eyecatchLabel }));
-    root.appendChild(el('h1', { class: 'title', text: cfg.title }));
-    if (cfg.subtitle) root.appendChild(el('p', { class: 'subtitle', text: cfg.subtitle }));
-    root.appendChild(el('hr', { class: 'divider' }));
+    var intro = el('div', { class: 'intro' }, [
+      hero,
+      cfg.eyecatchLabel ? el('div', { class: 'eyecatch', text: cfg.eyecatchLabel }) : null,
+      el('h1', { class: 'title', text: cfg.title }),
+      cfg.subtitle ? el('p', { class: 'subtitle', text: cfg.subtitle }) : null,
+      el('hr', { class: 'divider' })
+    ]);
+    root.appendChild(intro);
 
     if (state.postsStatus !== 'ready') {
       root.appendChild(loadingOrUnavailable(state.postsStatus, ''));
