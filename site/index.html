@@ -1,0 +1,445 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>家族3人、ドレスを着る日まで。</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+  /* レイアウト: スマホ幅の1カラム雑誌フィード。トップ(ヒーロー+記事一覧)/記事詳細/アイテム一覧の3ビューをハッシュで切り替える */
+  :root {
+    --bg: #FAF6EF;
+    --surface: #FFFFFF;
+    --surface-2: #F1E7D8;
+    --fg: #3B332B;
+    --muted: #8C7E6E;
+    --accent: #B8905A;
+    --border: #E7DCC8;
+    --font-display: 'Shippori Mincho', serif;
+    --font-body: 'Zen Kaku Gothic New', sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1E1A16;
+      --surface: #2A241C;
+      --surface-2: #332B21;
+      --fg: #F1E9DC;
+      --muted: #B6A98F;
+      --accent: #D8AE72;
+      --border: #463B2C;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1E1A16;
+    --surface: #2A241C;
+    --surface-2: #332B21;
+    --fg: #F1E9DC;
+    --muted: #B6A98F;
+    --accent: #D8AE72;
+    --border: #463B2C;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+  a { color: var(--accent); }
+  .page {
+    max-width: 480px;
+    margin: 0 auto;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .hero-photo {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero-photo .placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 0.85rem; text-align: center; padding: 16px;
+  }
+  .location-tag {
+    position: absolute; left: 14px; bottom: 14px;
+    background: rgba(255,255,255,0.85);
+    color: #3B332B;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .eyecatch {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-align: center;
+    font-weight: 500;
+  }
+  h1.title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.9rem;
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
+    margin: 0;
+  }
+  .subtitle {
+    color: var(--muted);
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    margin: 0;
+  }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+  .post-list { display: flex; flex-direction: column; gap: 20px; }
+  .post-card {
+    display: flex;
+    gap: 14px;
+    text-decoration: none;
+    color: inherit;
+    align-items: flex-start;
+  }
+  .post-thumb {
+    flex: 0 0 76px;
+    width: 76px; height: 76px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .post-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .post-thumb .placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 1.3rem;
+  }
+  .post-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    background: var(--surface-2);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .post-title { font-weight: 700; font-size: 0.98rem; line-height: 1.5; margin: 0; }
+  .post-excerpt { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin: 0; }
+  .read-more { font-size: 0.82rem; font-weight: 500; }
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+  .items-entry {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .items-entry .label { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--accent); font-weight: 500; }
+  .items-entry .heading { font-family: var(--font-display); font-size: 1.1rem; }
+  .items-entry .desc { color: var(--muted); font-size: 0.82rem; }
+  .back-link { font-size: 0.85rem; font-weight: 500; text-decoration: none; }
+  .detail-title { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.5; margin: 12px 0 4px; }
+  .detail-photos { display: flex; flex-direction: column; gap: 14px; }
+  .detail-photo { border-radius: 16px; overflow: hidden; background: var(--surface-2); aspect-ratio: 4/3; }
+  .detail-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .detail-photo .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .detail-body { line-height: 2; font-size: 0.95rem; white-space: pre-wrap; }
+  .disclosure {
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 12px 14px;
+    line-height: 1.7;
+  }
+  .affiliate-links { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+  .items-grid { display: flex; flex-direction: column; gap: 18px; }
+  .item-card { display: flex; gap: 14px; }
+  .item-photo { flex: 0 0 84px; width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+  .item-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .item-photo .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.3rem; }
+  .item-name { font-weight: 700; font-size: 0.95rem; margin: 0 0 4px; }
+  .item-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin: 0 0 4px; }
+</style>
+
+<div id="app" class="page"></div>
+
+<script src="computeBadge.js"></script>
+<script>
+(function () {
+  // ---- db アクセス層 ----
+  var dbPromise = null;
+  function getDb() {
+    if (!dbPromise) {
+      dbPromise = (window.claude && window.claude.use) ? window.claude.use('db') : Promise.resolve(null);
+    }
+    return dbPromise;
+  }
+
+  var DEFAULT_SITE_CONFIG = {
+    shootDate: null,
+    familyPhoto: null,
+    locationTag: '',
+    title: '家族3人、ドレスを着る日まで。',
+    subtitle: 'ママになった私のウェディングフォト。準備も、美容も、家族との時間も。ありのままの記録。',
+    eyecatchLabel: 'OUR FAMILY STORY'
+  };
+
+  var state = {
+    view: parseHash(),
+    siteConfig: null,
+    siteConfigLoaded: false,
+    posts: null,
+    postsLoaded: false,
+    items: null,
+    itemsLoaded: false,
+    dbUnavailable: false
+  };
+
+  function parseHash() {
+    var h = location.hash.replace(/^#/, '');
+    if (h === 'items') return { name: 'items' };
+    if (h.indexOf('post-') === 0) return { name: 'post', id: h.slice(5) };
+    return { name: 'home' };
+  }
+
+  window.addEventListener('hashchange', function () {
+    state.view = parseHash();
+    renderApp();
+  });
+
+  // ---- db購読(一度だけ) ----
+  function subscribeAll() {
+    getDb().then(function (db) {
+      if (!db) {
+        state.dbUnavailable = true;
+        renderApp();
+        return;
+      }
+
+      var configTimer = setTimeout(function () {
+        if (!state.siteConfigLoaded) { state.siteConfigLoaded = true; state.siteConfig = DEFAULT_SITE_CONFIG; renderApp(); }
+      }, 10000);
+      db.doc('config/site').onSnapshot(function (snap) {
+        clearTimeout(configTimer);
+        var data = snap.exists ? snap.data() : {};
+        state.siteConfig = Object.assign({}, DEFAULT_SITE_CONFIG, data);
+        state.siteConfigLoaded = true;
+        renderApp();
+      }, function () {
+        clearTimeout(configTimer);
+        state.siteConfig = DEFAULT_SITE_CONFIG;
+        state.siteConfigLoaded = true;
+        renderApp();
+      });
+
+      var postsTimer = setTimeout(function () {
+        if (!state.postsLoaded) { state.postsLoaded = true; state.posts = []; renderApp(); }
+      }, 10000);
+      db.collection('posts').orderBy('postDate', 'desc').onSnapshot(function (snap) {
+        clearTimeout(postsTimer);
+        state.posts = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        state.postsLoaded = true;
+        renderApp();
+      }, function () {
+        clearTimeout(postsTimer);
+        state.posts = [];
+        state.postsLoaded = true;
+        renderApp();
+      });
+
+      var itemsTimer = setTimeout(function () {
+        if (!state.itemsLoaded) { state.itemsLoaded = true; state.items = []; renderApp(); }
+      }, 10000);
+      db.collection('items').onSnapshot(function (snap) {
+        clearTimeout(itemsTimer);
+        state.items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        state.itemsLoaded = true;
+        renderApp();
+      }, function () {
+        clearTimeout(itemsTimer);
+        state.items = [];
+        state.itemsLoaded = true;
+        renderApp();
+      });
+    });
+  }
+
+  // ---- DOM組み立てヘルパー ----
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === 'class') node.className = attrs[k];
+        else if (k === 'text') node.textContent = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function photoBox(url, className, placeholderText) {
+    var box = el('div', { class: className });
+    if (url) {
+      box.appendChild(el('img', { src: url, loading: 'lazy', alt: '' }));
+    } else {
+      box.appendChild(el('div', { class: 'placeholder', text: placeholderText || '写真準備中' }));
+    }
+    return box;
+  }
+
+  // ---- 画面: トップページ ----
+  function renderHome(root) {
+    var cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
+
+    var hero = el('div', { class: 'hero-photo' }, [
+      cfg.familyPhoto ? el('img', { src: cfg.familyPhoto, alt: '' }) : el('div', { class: 'placeholder', text: '家族写真、準備中です' })
+    ]);
+    if (cfg.locationTag) {
+      hero.appendChild(el('div', { class: 'location-tag', text: cfg.locationTag }));
+    }
+    root.appendChild(hero);
+
+    if (cfg.eyecatchLabel) root.appendChild(el('div', { class: 'eyecatch', text: cfg.eyecatchLabel }));
+    root.appendChild(el('h1', { class: 'title', text: cfg.title }));
+    if (cfg.subtitle) root.appendChild(el('p', { class: 'subtitle', text: cfg.subtitle }));
+    root.appendChild(el('hr', { class: 'divider' }));
+
+    if (!state.postsLoaded) {
+      root.appendChild(el('div', { class: 'empty-state', text: '読み込み中です…' }));
+    } else if (state.posts.length === 0) {
+      root.appendChild(el('div', { class: 'empty-state', text: 'まだ記事がありません。最初の記録をおたのしみに。' }));
+    } else {
+      var list = el('div', { class: 'post-list' });
+      state.posts.forEach(function (post) {
+        var badge = window.computeBadge(post, cfg, new Date());
+        var card = el('a', { class: 'post-card', href: '#post-' + post.id }, [
+          photoBox(post.photos && post.photos[0], 'post-thumb', ''),
+          el('div', { class: 'post-body' }, [
+            badge.type !== 'none' ? el('span', { class: 'badge', text: badge.label }) : null,
+            el('p', { class: 'post-title', text: post.title || '' }),
+            el('p', { class: 'post-excerpt', text: post.excerpt || '' }),
+            el('span', { class: 'read-more', text: '記事を読む →' })
+          ])
+        ]);
+        list.appendChild(card);
+      });
+      root.appendChild(list);
+    }
+
+    root.appendChild(el('a', { class: 'items-entry', href: '#items' }, [
+      el('span', { class: 'label', text: 'MY FAVORITE ITEMS' }),
+      el('span', { class: 'heading', text: '実際に使ったアイテムまとめ' }),
+      el('span', { class: 'desc', text: '準備で使っているもの・買ってよかったものを見る →' })
+    ]));
+  }
+
+  // ---- 画面: 記事詳細 ----
+  function renderPostDetail(root, postId) {
+    root.appendChild(el('a', { class: 'back-link', href: '#home' }, [document.createTextNode('← トップに戻る')]));
+
+    var post = (state.posts || []).filter(function (p) { return p.id === postId; })[0];
+    if (!post) {
+      root.appendChild(el('div', { class: 'empty-state', text: state.postsLoaded ? 'この記事は見つかりませんでした。' : '読み込み中です…' }));
+      return;
+    }
+
+    root.appendChild(el('h2', { class: 'detail-title', text: post.title || '' }));
+
+    var photos = (post.photos || []).filter(Boolean);
+    if (photos.length > 0 || true) {
+      var photoWrap = el('div', { class: 'detail-photos' });
+      if (photos.length === 0) {
+        photoWrap.appendChild(photoBox(null, 'detail-photo', '写真準備中'));
+      } else {
+        photos.forEach(function (url) { photoWrap.appendChild(photoBox(url, 'detail-photo')); });
+      }
+      root.appendChild(photoWrap);
+    }
+
+    root.appendChild(el('div', { class: 'detail-body', text: post.body || '' }));
+
+    if (post.affiliateLinks && post.affiliateLinks.length > 0) {
+      var linksBox = el('div', { class: 'affiliate-links' });
+      post.affiliateLinks.forEach(function (link) {
+        linksBox.appendChild(el('a', { href: link.url, text: link.label || link.url }));
+      });
+      root.appendChild(linksBox);
+      root.appendChild(el('div', {
+        class: 'disclosure',
+        text: '※このページにはアフィリエイトリンクが含まれます。リンク先での購入により、紹介者に紹介料が支払われることがあります。'
+      }));
+    }
+  }
+
+  // ---- 画面: アイテムまとめ ----
+  function renderItemsPage(root) {
+    root.appendChild(el('a', { class: 'back-link', href: '#home' }, [document.createTextNode('← トップに戻る')]));
+    root.appendChild(el('h2', { class: 'detail-title', text: '実際に使ったアイテムまとめ' }));
+
+    if (!state.itemsLoaded) {
+      root.appendChild(el('div', { class: 'empty-state', text: '読み込み中です…' }));
+      return;
+    }
+    if (state.items.length === 0) {
+      root.appendChild(el('div', { class: 'empty-state', text: 'まだアイテムがありません。' }));
+      return;
+    }
+
+    var grid = el('div', { class: 'items-grid' });
+    state.items.forEach(function (item) {
+      var card = el('div', { class: 'item-card' }, [
+        photoBox(item.photo, 'item-photo', ''),
+        el('div', { class: 'post-body' }, [
+          el('p', { class: 'item-name', text: item.name || '' }),
+          item.description ? el('p', { class: 'item-desc', text: item.description }) : null,
+          item.affiliateLink ? el('a', { href: item.affiliateLink, class: 'read-more', text: 'くわしく見る →' }) : null
+        ])
+      ]);
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  }
+
+  // ---- ルーター ----
+  function renderApp() {
+    var root = document.getElementById('app');
+    root.innerHTML = '';
+
+    if (state.dbUnavailable) {
+      root.appendChild(el('div', { class: 'empty-state', text: 'このページを読み込めませんでした。少し時間をおいて開き直してください。' }));
+      return;
+    }
+
+    if (state.view.name === 'post') {
+      renderPostDetail(root, state.view.id);
+    } else if (state.view.name === 'items') {
+      renderItemsPage(root);
+    } else {
+      renderHome(root);
+    }
+  }
+
+  renderApp();
+  subscribeAll();
+})();
+</script>

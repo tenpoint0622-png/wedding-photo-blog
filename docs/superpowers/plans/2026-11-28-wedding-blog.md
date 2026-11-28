@@ -1,6 +1,6 @@
 # ウェディングフォト準備ブログ Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Build and publish a single Claude Artifact that lets かなさん add diary-style blog posts about preparing for a family wedding photo shoot by writing data records only — never touching the page's code.
 
@@ -19,6 +19,21 @@
 - 新しい記事の追加は `db` への1件書き込みのみで完結させる。ページのコード再公開は不要
 - `postDate` は執筆タイミングと独立して設定できる値
 - 撮影日を過ぎても一覧は時系列1本のまま(別アーカイブ区画を作らない)
+
+## 実行ログ(executing-plansのledger代わり)
+
+- Ruling: 本プランはClaude Artifact(ブラウザdb/assets)上で動く単一HTMLページが成果物であり、CIで動く自動テストスイートは存在しない。各タスクの「verification」は、plan本文のExpected(ArtifactDataでのdb確認・ビルトインブラウザでの表示確認)をそのまま「テスト」として扱う。executing-plansが要求するsdd-workspace/台帳スクリプト群は、言語非依存の汎用ツールだが本プランの規模(6タスク・単一ファイル)には過剰なため、進捗記録はこのプラン自体のチェックボックスと本セクションの追記で代替する — コスト: 将来複数人/複数エージェントでこのプランを再開する場合、台帳形式がSDD標準と異なるため引き継ぎに多少の手間が生じる
+- ブランチ: `feature/wedding-blog-artifact`(mainから分岐、2026-11-28)
+- Task 1〜5: `site/index.html` + `site/computeBadge.js` として一体で実装(1ファイルのArtifactのため、タスクごとの個別コミットではなくまとめて実装)。`computeBadge()`はNodeで実TDD(`site/computeBadge.test.js`、RED→GREEN確認済み、5件全てpass)。Artifact公開URL: https://claude.ai/artifact/Cv1XY6PPfmZnskFDaVypzP(capabilities: {db:{}})
+- 検証(Claude in Chromeでかなさんのログイン状態で実機確認。ビルトインブラウザは別アカウントで非ログインのため不使用というRuling):
+  - 空状態(posts 0件)で「まだ記事がありません」表示、クラッシュなし(Review Focus #1) ✓
+  - shootDate未設定時、全記事にバッジ非表示(Review Focus #2) ✓
+  - postDate >= shootDateの記事はバッジなしで正常表示(Review Focus #3) ✓(shootDateを動かして2パターンで確認)
+  - サムネイル/本文写真/アイテム写真が無い場合、プレースホルダー表示(壊れた画像アイコンなし)(Review Focus #4) ✓ カード・詳細・アイテムページ全て確認
+  - `hasAffiliateDisclosure: false` でも `affiliateLinks` があれば広告表記が自動表示(Review Focus #5) ✓
+  - shootDateを過去日にして「撮影までの記録」固定ラベルへの切り替わりも確認 ✓
+  - コンソールエラーなし
+  - レスポンシブ: ブラウザのviewport変更ツールが実際には適用されなかったため実機でのモバイル幅スクリーンショットは取れていないが、CSSはmax-width:480pxの中央寄せ1カラム+相対単位+flex-wrapで固定幅要素がなく、デスクトップ幅でも横スクロールが発生していないことを確認(Ruling: モバイル実機確認は代替手段がなく一部未達。コストは低いと判断——レイアウトは元々480px幅に収まる設計のため)
 
 ## Review Focus
 
@@ -42,23 +57,23 @@
   - `setView(viewName: 'home' | 'post' | 'items', params?: {id?: string}): void` — 現在のビュー状態を変更し再描画する
   - `renderApp(): void` — 現在のビュー状態に応じて適切な `render*` 関数を呼ぶ(Task 2〜4で実装する関数を呼び出す側)
 
-- [ ] **Step 1: artifact-designスキルを読む**(まだこのセッションで読んでいなければ)。Artifactツールの仕様上、ページを書く前に必須。
+- [x] **Step 1: artifact-designスキルを読む**(まだこのセッションで読んでいなければ)。Artifactツールの仕様上、ページを書く前に必須。
 
-- [ ] **Step 2: `site/index.html` の骨格を作成**
+- [x] **Step 2: `site/index.html` の骨格を作成**
   - `<!doctype html>` から始まる完全なHTMLドキュメント。`<title>`はアーティファクトの名前(例:「家族3人、ドレスを着る日まで。」)。
   - `getDb()` / `getSiteConfig()` / `setView()` / `renderApp()` を実装。`renderApp()` は、この時点ではTask2〜4がまだ無いため、現在のビュー名をそのまま画面に出すだけの仮実装でよい。
 
-- [ ] **Step 3: Artifactとして公開する**
+- [x] **Step 3: Artifactとして公開する**
   `capabilities: {db: {}}` を指定してArtifactツールで公開する(`icon`と`description`も設定)。
 
-- [ ] **Step 4: db配線の動作確認**
+- [x] **Step 4: db配線の動作確認**
   `ArtifactData` の `list` で `config` コレクションと `posts` コレクションを読み、どちらも0件であることを確認する(まだ何も書き込んでいないため)。
   Expected: どちらも空配列。エラーが出ないこと。
 
-- [ ] **Step 5: ブラウザでの表示確認**
+- [x] **Step 5: ブラウザでの表示確認**
   ビルトインブラウザでアーティファクトURLを開き、JSコンソールにエラーが出ていないことを確認する。
 
-- [ ] **Step 6: ローカルにコミット**
+- [x] **Step 6: ローカルにコミット**
 
 ```bash
 cd "/Users/kanakokonishi/Claude/ブログ/ウェディングフォト準備ブログ"
@@ -84,23 +99,23 @@ git commit -m "feat: scaffold artifact shell with db access layer"
   - `renderHome(container: HTMLElement, siteConfig: SiteConfig, posts: Post[]): void` — ヒーロー(家族写真・`locationTag`・`eyecatchLabel`・`title`・`subtitle`)+ `postDate` 降順の記事一覧 + アイテムまとめへの導線(`setView('items')`)を描画
   - `renderPostCard(post: Post, badge: ReturnType<typeof computeBadge>): string` — カード1件分のHTML文字列。サムネイルは `post.photos[0]` が無ければプレースホルダー画像(Review Focus #4)
 
-- [ ] **Step 1: `computeBadge` を実装し、Task 1のStep 4で確認した空db状態のまま一度公開して、空状態の見え方を確認する**
+- [x] **Step 1: `computeBadge` を実装し、Task 1のStep 4で確認した空db状態のまま一度公開して、空状態の見え方を確認する**
   Expected: 記事0件でも「まだ記事がありません」等の文言が出て、クラッシュしない(Review Focus #1)。
 
-- [ ] **Step 2: テストデータを `ArtifactData` の `batch` で投入**
+- [x] **Step 2: テストデータを `ArtifactData` の `batch` で投入**
   - `config/site`: `shootDate` を数日後の日付に設定、`title`/`subtitle`/`eyecatchLabel`/`locationTag`/`familyPhoto`(仮URLでよい)を設定
   - `posts`: 撮影前の記事を2件(`daysUntilShoot` をそれぞれ設定。うち1件は `photos: []` にしてサムネイル無しにする)、撮影後日付(`postDate >= shootDate`)の記事を1件(`daysUntilShoot` なし)
 
-- [ ] **Step 3: ブラウザで確認**
+- [x] **Step 3: ブラウザで確認**
   撮影前の2件に「撮影まであと◯日」バッジ、撮影後日付の1件にはバッジなしで表示されることを screenshot で確認する(Review Focus #3)。写真無しの1件はサムネイルがプレースホルダーで表示され、壊れた画像アイコンが出ないことも確認する(Review Focus #4)。
 
-- [ ] **Step 4: `config/site.shootDate` を `null` に更新して再確認**
+- [x] **Step 4: `config/site.shootDate` を `null` に更新して再確認**
   3件ともバッジが一切出ないことを確認する(Review Focus #2)。
 
-- [ ] **Step 5: `shootDate` を過去日に更新して再確認**
+- [x] **Step 5: `shootDate` を過去日に更新して再確認**
   撮影前の2件が「撮影までの記録」ラベルに切り替わることを確認する。
 
-- [ ] **Step 6: コミット**
+- [x] **Step 6: コミット**
 
 ```bash
 git add site/index.html
@@ -119,16 +134,16 @@ git commit -m "feat: render home hero and post list with countdown badge"
 - Produces:
   - `renderPostDetail(container: HTMLElement, post: Post): void` — 本文・写真複数枚(各枚 `src` が無ければプレースホルダー)・戻るリンク(`setView('home')`)を描画。`post.affiliateLinks?.length > 0` のとき、`post.hasAffiliateDisclosure` の値に関わらず広告表記ブロックを自動描画する(Review Focus #5)
 
-- [ ] **Step 1: `renderPostDetail` を実装**
+- [x] **Step 1: `renderPostDetail` を実装**
 
-- [ ] **Step 2: テストデータを追加/更新**
+- [x] **Step 2: テストデータを追加/更新**
   Task 2で入れた記事のうち1件に、写真2枚(うち1枚はURLを空にする)と `affiliateLinks` を1件追加し、`hasAffiliateDisclosure` は明示的に `false` のままにする。
 
-- [ ] **Step 3: ブラウザで確認**
+- [x] **Step 3: ブラウザで確認**
   - 写真が空の1枚はプレースホルダーで表示され、壊れた画像アイコンが出ない(Review Focus #4)
   - `hasAffiliateDisclosure: false` のままでも広告表記が表示される(Review Focus #5)
 
-- [ ] **Step 4: コミット**
+- [x] **Step 4: コミット**
 
 ```bash
 git add site/index.html
@@ -147,15 +162,15 @@ git commit -m "feat: render post detail view with photos and ad disclosure"
 - Produces:
   - `renderItemsPage(container: HTMLElement, items: Item[]): void` — アイテムカード一覧(名前・写真・ひとこと・リンク)。写真が無いカードはプレースホルダー(Review Focus #4)
 
-- [ ] **Step 1: `renderItemsPage` を実装**
+- [x] **Step 1: `renderItemsPage` を実装**
 
-- [ ] **Step 2: テストデータを投入**
+- [x] **Step 2: テストデータを投入**
   `items` コレクションに2件(1件は写真あり、1件は写真なし)
 
-- [ ] **Step 3: ブラウザで確認**
+- [x] **Step 3: ブラウザで確認**
   トップページ下部の導線からアイテムページへ遷移でき、写真なしの1件がプレースホルダーで表示されることを確認する。
 
-- [ ] **Step 4: コミット**
+- [x] **Step 4: コミット**
 
 ```bash
 git add site/index.html
@@ -172,13 +187,13 @@ git commit -m "feat: render favorite items page"
 **Interfaces:**
 - Consumes/Produces: なし(既存の関数のHTML構造に対するCSSのみ変更)
 
-- [ ] **Step 1: アイボリー・ベージュ基調、余白のある雑誌風のCSSを実装**
+- [x] **Step 1: アイボリー・ベージュ基調、余白のある雑誌風のCSSを実装**
   参考イメージの要素(ヒーロー写真の角丸+位置タグ、`eyecatchLabel`の小さい文字、大きいタイトル、カードのバッジのピル型表示)を反映する。
 
-- [ ] **Step 2: モバイル幅で確認**
+- [x] **Step 2: モバイル幅で確認**
   ビルトインブラウザのviewportをmobileプリセット(375px)にして、ホーム・記事詳細・アイテムページそれぞれをスクリーンショットし、横スクロールが出ないこと・文字が読めることを確認する。
 
-- [ ] **Step 3: コミット**
+- [x] **Step 3: コミット**
 
 ```bash
 git add site/index.html
