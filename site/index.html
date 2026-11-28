@@ -157,11 +157,12 @@
   .items-entry .desc { color: var(--muted); font-size: 0.82rem; }
   .back-link { font-size: 0.85rem; font-weight: 500; text-decoration: none; }
   .detail-title { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.5; margin: 12px 0 4px; }
-  .detail-photos { display: flex; flex-direction: column; gap: 14px; }
+  .detail-blocks { display: flex; flex-direction: column; gap: 16px; }
+  .detail-text { line-height: 2; font-size: 0.95rem; white-space: pre-wrap; margin: 0; }
   .detail-photo { border-radius: 16px; overflow: hidden; background: var(--surface-2); aspect-ratio: 4/3; }
   .detail-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .detail-photo .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); }
-  .detail-body { line-height: 2; font-size: 0.95rem; white-space: pre-wrap; }
+  .photo-caption { color: var(--muted); font-size: 0.78rem; margin: 6px 0 0; text-align: center; }
   .disclosure {
     font-size: 0.78rem;
     color: var(--muted);
@@ -183,13 +184,16 @@
 <div id="app" class="page"></div>
 
 <script src="computeBadge.js"></script>
+<script src="safeUrl.js"></script>
 <script>
 (function () {
   // ---- db アクセス層 ----
   var dbPromise = null;
   function getDb() {
     if (!dbPromise) {
-      dbPromise = (window.claude && window.claude.use) ? window.claude.use('db') : Promise.resolve(null);
+      dbPromise = (window.claude && window.claude.use)
+        ? window.claude.use('db').catch(function () { return null; })
+        : Promise.resolve(null);
     }
     return dbPromise;
   }
@@ -203,14 +207,23 @@
     eyecatchLabel: 'OUR FAMILY STORY'
   };
 
+  function mergeConfig(defaults, data) {
+    var merged = Object.assign({}, defaults);
+    Object.keys(data || {}).forEach(function (k) {
+      if (data[k] !== null && data[k] !== undefined) merged[k] = data[k];
+    });
+    return merged;
+  }
+
+  // status: 'loading' | 'ready' | 'unavailable'
   var state = {
     view: parseHash(),
-    siteConfig: null,
-    siteConfigLoaded: false,
-    posts: null,
-    postsLoaded: false,
-    items: null,
-    itemsLoaded: false,
+    siteConfig: DEFAULT_SITE_CONFIG,
+    siteStatus: 'loading',
+    posts: [],
+    postsStatus: 'loading',
+    items: [],
+    itemsStatus: 'loading',
     dbUnavailable: false
   };
 
@@ -224,6 +237,7 @@
   window.addEventListener('hashchange', function () {
     state.view = parseHash();
     renderApp();
+    window.scrollTo(0, 0);
   });
 
   // ---- db購読(一度だけ) ----
@@ -236,48 +250,45 @@
       }
 
       var configTimer = setTimeout(function () {
-        if (!state.siteConfigLoaded) { state.siteConfigLoaded = true; state.siteConfig = DEFAULT_SITE_CONFIG; renderApp(); }
+        if (state.siteStatus === 'loading') { state.siteStatus = 'unavailable'; renderApp(); }
       }, 10000);
       db.doc('config/site').onSnapshot(function (snap) {
         clearTimeout(configTimer);
         var data = snap.exists ? snap.data() : {};
-        state.siteConfig = Object.assign({}, DEFAULT_SITE_CONFIG, data);
-        state.siteConfigLoaded = true;
+        state.siteConfig = mergeConfig(DEFAULT_SITE_CONFIG, data);
+        state.siteStatus = 'ready';
         renderApp();
       }, function () {
         clearTimeout(configTimer);
-        state.siteConfig = DEFAULT_SITE_CONFIG;
-        state.siteConfigLoaded = true;
+        state.siteStatus = 'unavailable';
         renderApp();
       });
 
       var postsTimer = setTimeout(function () {
-        if (!state.postsLoaded) { state.postsLoaded = true; state.posts = []; renderApp(); }
+        if (state.postsStatus === 'loading') { state.postsStatus = 'unavailable'; renderApp(); }
       }, 10000);
       db.collection('posts').orderBy('postDate', 'desc').onSnapshot(function (snap) {
         clearTimeout(postsTimer);
         state.posts = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        state.postsLoaded = true;
+        state.postsStatus = 'ready';
         renderApp();
       }, function () {
         clearTimeout(postsTimer);
-        state.posts = [];
-        state.postsLoaded = true;
+        state.postsStatus = 'unavailable';
         renderApp();
       });
 
       var itemsTimer = setTimeout(function () {
-        if (!state.itemsLoaded) { state.itemsLoaded = true; state.items = []; renderApp(); }
+        if (state.itemsStatus === 'loading') { state.itemsStatus = 'unavailable'; renderApp(); }
       }, 10000);
       db.collection('items').onSnapshot(function (snap) {
         clearTimeout(itemsTimer);
         state.items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        state.itemsLoaded = true;
+        state.itemsStatus = 'ready';
         renderApp();
       }, function () {
         clearTimeout(itemsTimer);
-        state.items = [];
-        state.itemsLoaded = true;
+        state.itemsStatus = 'unavailable';
         renderApp();
       });
     });
@@ -298,22 +309,38 @@
   }
 
   function photoBox(url, className, placeholderText) {
+    var safe = window.safeUrl(url);
     var box = el('div', { class: className });
-    if (url) {
-      box.appendChild(el('img', { src: url, loading: 'lazy', alt: '' }));
+    if (safe) {
+      var img = el('img', { src: safe, loading: 'lazy', alt: '' });
+      img.addEventListener('error', function () {
+        box.innerHTML = '';
+        box.appendChild(el('div', { class: 'placeholder', text: placeholderText || '写真準備中' }));
+      });
+      box.appendChild(img);
     } else {
       box.appendChild(el('div', { class: 'placeholder', text: placeholderText || '写真準備中' }));
     }
     return box;
   }
 
+  function loadingOrUnavailable(status, emptyMessage) {
+    if (status === 'loading') return el('div', { class: 'empty-state', text: '読み込み中です…' });
+    if (status === 'unavailable') return el('div', { class: 'empty-state', text: '読み込めませんでした。少し時間をおいて開き直してください。' });
+    return el('div', { class: 'empty-state', text: emptyMessage });
+  }
+
   // ---- 画面: トップページ ----
   function renderHome(root) {
-    var cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
+    var cfg = state.siteConfig;
 
-    var hero = el('div', { class: 'hero-photo' }, [
-      cfg.familyPhoto ? el('img', { src: cfg.familyPhoto, alt: '' }) : el('div', { class: 'placeholder', text: '家族写真、準備中です' })
-    ]);
+    var hero = el('div', { class: 'hero-photo' });
+    var safeFamilyPhoto = window.safeUrl(cfg.familyPhoto);
+    if (safeFamilyPhoto) {
+      hero.appendChild(el('img', { src: safeFamilyPhoto, alt: '' }));
+    } else {
+      hero.appendChild(el('div', { class: 'placeholder', text: '家族写真、準備中です' }));
+    }
     if (cfg.locationTag) {
       hero.appendChild(el('div', { class: 'location-tag', text: cfg.locationTag }));
     }
@@ -324,8 +351,8 @@
     if (cfg.subtitle) root.appendChild(el('p', { class: 'subtitle', text: cfg.subtitle }));
     root.appendChild(el('hr', { class: 'divider' }));
 
-    if (!state.postsLoaded) {
-      root.appendChild(el('div', { class: 'empty-state', text: '読み込み中です…' }));
+    if (state.postsStatus !== 'ready') {
+      root.appendChild(loadingOrUnavailable(state.postsStatus, ''));
     } else if (state.posts.length === 0) {
       root.appendChild(el('div', { class: 'empty-state', text: 'まだ記事がありません。最初の記録をおたのしみに。' }));
     } else {
@@ -333,7 +360,7 @@
       state.posts.forEach(function (post) {
         var badge = window.computeBadge(post, cfg, new Date());
         var card = el('a', { class: 'post-card', href: '#post-' + post.id }, [
-          photoBox(post.photos && post.photos[0], 'post-thumb', ''),
+          photoBox(post.thumbnail, 'post-thumb', ''),
           el('div', { class: 'post-body' }, [
             badge.type !== 'none' ? el('span', { class: 'badge', text: badge.label }) : null,
             el('p', { class: 'post-title', text: post.title || '' }),
@@ -354,40 +381,56 @@
   }
 
   // ---- 画面: 記事詳細 ----
+  function disclosureNode() {
+    return el('div', {
+      class: 'disclosure',
+      text: '※このページにはアフィリエイトリンクが含まれます。リンク先での購入により、紹介者に紹介料が支払われることがあります。'
+    });
+  }
+
+  function renderBodyBlock(block) {
+    if (!block) return null;
+    if (block.type === 'photo') {
+      return el('div', {}, [
+        photoBox(block.url, 'detail-photo'),
+        block.caption ? el('p', { class: 'photo-caption', text: block.caption }) : null
+      ]);
+    }
+    return el('p', { class: 'detail-text', text: block.text || '' });
+  }
+
   function renderPostDetail(root, postId) {
     root.appendChild(el('a', { class: 'back-link', href: '#home' }, [document.createTextNode('← トップに戻る')]));
 
-    var post = (state.posts || []).filter(function (p) { return p.id === postId; })[0];
+    if (state.postsStatus !== 'ready') {
+      root.appendChild(loadingOrUnavailable(state.postsStatus, 'この記事は見つかりませんでした。'));
+      return;
+    }
+    var post = state.posts.filter(function (p) { return p.id === postId; })[0];
     if (!post) {
-      root.appendChild(el('div', { class: 'empty-state', text: state.postsLoaded ? 'この記事は見つかりませんでした。' : '読み込み中です…' }));
+      root.appendChild(el('div', { class: 'empty-state', text: 'この記事は見つかりませんでした。' }));
       return;
     }
 
     root.appendChild(el('h2', { class: 'detail-title', text: post.title || '' }));
 
-    var photos = (post.photos || []).filter(Boolean);
-    if (photos.length > 0 || true) {
-      var photoWrap = el('div', { class: 'detail-photos' });
-      if (photos.length === 0) {
-        photoWrap.appendChild(photoBox(null, 'detail-photo', '写真準備中'));
-      } else {
-        photos.forEach(function (url) { photoWrap.appendChild(photoBox(url, 'detail-photo')); });
-      }
-      root.appendChild(photoWrap);
+    var hasLinks = post.affiliateLinks && post.affiliateLinks.length > 0;
+    if (hasLinks) root.appendChild(disclosureNode());
+
+    var blocks = Array.isArray(post.body) ? post.body : [];
+    if (blocks.length > 0) {
+      var blockWrap = el('div', { class: 'detail-blocks' });
+      blocks.forEach(function (block) { blockWrap.appendChild(renderBodyBlock(block)); });
+      root.appendChild(blockWrap);
     }
 
-    root.appendChild(el('div', { class: 'detail-body', text: post.body || '' }));
-
-    if (post.affiliateLinks && post.affiliateLinks.length > 0) {
+    if (hasLinks) {
       var linksBox = el('div', { class: 'affiliate-links' });
       post.affiliateLinks.forEach(function (link) {
-        linksBox.appendChild(el('a', { href: link.url, text: link.label || link.url }));
+        var href = window.safeUrl(link.url);
+        if (href) linksBox.appendChild(el('a', { href: href, text: link.label || link.url }));
       });
       root.appendChild(linksBox);
-      root.appendChild(el('div', {
-        class: 'disclosure',
-        text: '※このページにはアフィリエイトリンクが含まれます。リンク先での購入により、紹介者に紹介料が支払われることがあります。'
-      }));
     }
   }
 
@@ -396,8 +439,8 @@
     root.appendChild(el('a', { class: 'back-link', href: '#home' }, [document.createTextNode('← トップに戻る')]));
     root.appendChild(el('h2', { class: 'detail-title', text: '実際に使ったアイテムまとめ' }));
 
-    if (!state.itemsLoaded) {
-      root.appendChild(el('div', { class: 'empty-state', text: '読み込み中です…' }));
+    if (state.itemsStatus !== 'ready') {
+      root.appendChild(loadingOrUnavailable(state.itemsStatus, 'まだアイテムがありません。'));
       return;
     }
     if (state.items.length === 0) {
@@ -405,14 +448,19 @@
       return;
     }
 
+    if (state.items.some(function (item) { return !!item.affiliateLink; })) {
+      root.appendChild(disclosureNode());
+    }
+
     var grid = el('div', { class: 'items-grid' });
     state.items.forEach(function (item) {
+      var href = window.safeUrl(item.affiliateLink);
       var card = el('div', { class: 'item-card' }, [
         photoBox(item.photo, 'item-photo', ''),
         el('div', { class: 'post-body' }, [
           el('p', { class: 'item-name', text: item.name || '' }),
           item.description ? el('p', { class: 'item-desc', text: item.description }) : null,
-          item.affiliateLink ? el('a', { href: item.affiliateLink, class: 'read-more', text: 'くわしく見る →' }) : null
+          href ? el('a', { href: href, class: 'read-more', text: 'くわしく見る →' }) : null
         ])
       ]);
       grid.appendChild(card);

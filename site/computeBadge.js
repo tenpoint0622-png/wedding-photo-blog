@@ -13,7 +13,10 @@ function computeBadge(post, site, today) {
     return { type: 'none', label: '' };
   }
   if (today < shootDate) {
-    return { type: 'countdown', label: `撮影まであと${post.daysUntilShoot}日` };
+    var days = Number.isFinite(post.daysUntilShoot)
+      ? post.daysUntilShoot
+      : Math.round((shootDate - postDate) / 86400000);
+    return { type: 'countdown', label: `撮影まであと${days}日` };
   }
   return { type: 'retro', label: '撮影までの記録' };
 }

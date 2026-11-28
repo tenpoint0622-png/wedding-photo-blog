@@ -33,7 +33,20 @@
   - `hasAffiliateDisclosure: false` でも `affiliateLinks` があれば広告表記が自動表示(Review Focus #5) ✓
   - shootDateを過去日にして「撮影までの記録」固定ラベルへの切り替わりも確認 ✓
   - コンソールエラーなし
-- Task 6: テスト投稿(test-a/b/c)・テストアイテム(test-item-1/2)を削除。`config/site`を本番初期値(title/subtitle/eyecatchLabel確定、shootDate/familyPhoto/locationTagは未確定のためnull)に更新。`posts`/`items`/`config`の`list`で空であること・本番値であることを確認(デフォルトルールのため閲覧者に隠れる情報は無し)
+- Final review(opusモデルの新規サブエージェントによる全体レビュー、d0aa6bf..70dce68): Critical 1件・Important 4件・Minor 10件。以下の通り修正・判定した。
+  - Final: fixed 本文中に写真を挿入できない(`body`が文字列のみ) — `body`をテキスト/写真ブロックの配列に変更、`thumbnail`フィールドを新設。DOM依存のためNode単体テストは書かず、dbにブロック構造のテスト記事(text→photo→text→photo)を投入してChrome実機でRED(修正前は写真が本文末尾にまとまって表示)→GREEN(本文中に自然に挿入)を確認。suite: `node --test site/*.test.js` 全14件pass
+  - Final: fixed `daysUntilShoot`が未保存/nullだと「あとnull日」「あとundefined日」と表示される — `computeBadge()`に、数値でなければ`postDate`/`shootDate`から計算するフォールバックを追加。`site/computeBadge.test.js`に2件追加(RED→GREEN確認、各単体で失敗→成功を確認済み)。suite: 8/8 pass
+  - Final: fixed dbの共有データ(`affiliateLinks[].url`・写真URL)がスキーム未検証のままhref/srcに使われ、`javascript:`等を実行しうる — `site/safeUrl.js`を新規作成(http/https/dataのみ許可、他は空文字)、Node実TDDで6件pass。index.html内の全てのphotoBox/href箇所に適用。あわせてdbの既定書き込みレベルが`interact`以上だった点を`capabilities:{db:{rules:[{path:"",read:"view",write:"admin"}]}}`に絞り、`as_level:"interact"`での書き込みが拒否されることを実機(ArtifactData)で確認(RED: 変更前はinteractで書き込み可能という仕様上の既定/GREEN: 変更後は`invalid_argument`で拒否)
+  - Final: fixed アイテムまとめページにアフィリエイトリンクがあるのに広告表記が無い/記事の広告表記が本文末尾にある — アイテムページはいずれかのitemに`affiliateLink`があれば先頭近くに表示、記事詳細はタイトル直後に移動。Chrome実機でRED(表示されない/末尾にある)→GREEN(先頭に表示)を確認
+  - Final: fixed 読み込みタイムアウト/エラー時も「まだ記事がありません」と出て、本当に空なのか読み込めていないのか区別できない — `postsStatus`/`itemsStatus`/`siteStatus`を`loading`/`ready`/`unavailable`の3状態にし、`unavailable`時は専用メッセージを表示するよう変更。Ruling: 実際のネットワークタイムアウト/db errorをこの環境から人為的に再現する手段がなく、ライブでのRED→GREEN確認はできていない。コード読解による論理確認のみ — コストは低いと判断(ロジックは単純な状態分岐で、既存の空状態/読み込み中の表示と同じ仕組みを流用しているため)
+  - Final: Ruling(台帳の記述ミスの指摘) レビューが指摘した通り、旧ルールの既定書き込みレベルの記載(「Editor以上のみ」)は誤りだった。設計ドキュメントとcapabilities宣言を実際の挙動(`write:"admin"`に絞った)に合わせて修正済み — 修正自体で解消
+  - Final: minor (deferred): 日付比較がUTC/ローカル混在で、JSTの早朝に1日ずれる可能性がある(タイムゾーン正規化は見送り)
+  - Final: minor (deferred): 壊れた画像URLのonerrorフォールバックは今回の修正(photoBox刷新)で実質的に対応済みとなったため、このminorはfixed扱いとして良いが、意図した修正対象ではなく副次的な解消のため、独立したテストは追加していない
+  - Final: minor (deferred): 記事を開いたときのスクロール位置リセットは`hashchange`に`window.scrollTo(0,0)`を追加して対応したため、このminorも副次的に解消(独立したテストなし)
+  - Final: minor (deferred): `config/site`で明示的に`null`を入れたフィールドがデフォルトを上書きしてしまう問題。`mergeConfig()`でnull/undefinedは上書きしないよう修正済みのため、これも副次的に解消
+  - Final: minor (deferred): `computeBadge.test.js`のタイムゾーン依存テスト、投稿日時表示の欠如、アフィリエイトリンクの`rel`属性、外部リンク遷移の実機確認は見送り
+- Task 6(再実施): 新しいスキーマでのテスト記事(test-d)・テストアイテム(test-item-3)を追加投入して上記の修正を確認後、削除済み。`config/site`は本番値(shootDate/familyPhoto/locationTag未確定でnull)のまま。Artifact Version 2として再公開済み(capabilities: db[1 rule])
+- Task 6(元の記述): テスト投稿(test-a/b/c)・テストアイテム(test-item-1/2)を削除。`config/site`を本番初期値(title/subtitle/eyecatchLabel確定、shootDate/familyPhoto/locationTagは未確定のためnull)に更新。`posts`/`items`/`config`の`list`で空であること・本番値であることを確認(デフォルトルールのため閲覧者に隠れる情報は無し)
   - レスポンシブ: ブラウザのviewport変更ツールが実際には適用されなかったため実機でのモバイル幅スクリーンショットは取れていないが、CSSはmax-width:480pxの中央寄せ1カラム+相対単位+flex-wrapで固定幅要素がなく、デスクトップ幅でも横スクロールが発生していないことを確認(Ruling: モバイル実機確認は代替手段がなく一部未達。コストは低いと判断——レイアウトは元々480px幅に収まる設計のため)
 
 ## Review Focus
