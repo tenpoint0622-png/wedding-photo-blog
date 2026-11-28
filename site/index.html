@@ -89,7 +89,7 @@
   h1.title {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: clamp(1.1rem, 6.2vw, 1.8rem);
+    font-size: 1.8rem;
     line-height: 1.4;
     text-align: center;
     white-space: nowrap;
@@ -192,6 +192,7 @@
 
 <script src="computeBadge.js"></script>
 <script src="safeUrl.js"></script>
+<script src="heroCountdown.js"></script>
 <script>
 (function () {
   // ---- db アクセス層 ----
@@ -308,6 +309,7 @@
       Object.keys(attrs).forEach(function (k) {
         if (k === 'class') node.className = attrs[k];
         else if (k === 'text') node.textContent = attrs[k];
+        else if (k === 'style') node.style.cssText = attrs[k];
         else node.setAttribute(k, attrs[k]);
       });
     }
@@ -352,10 +354,12 @@
       hero.appendChild(el('div', { class: 'location-tag', text: cfg.locationTag }));
     }
 
+    var heroTitle = window.computeHeroTitle(cfg, new Date());
+    var titleFontSize = window.fitTitleFontSize(heroTitle);
     var intro = el('div', { class: 'intro' }, [
       hero,
       cfg.eyecatchLabel ? el('div', { class: 'eyecatch', text: cfg.eyecatchLabel }) : null,
-      el('h1', { class: 'title', text: cfg.title }),
+      el('h1', { class: 'title', text: heroTitle, style: 'font-size:' + titleFontSize }),
       cfg.subtitle ? el('p', { class: 'subtitle', text: cfg.subtitle }) : null,
       el('hr', { class: 'divider' })
     ]);
