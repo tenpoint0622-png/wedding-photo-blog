@@ -215,6 +215,7 @@
 
   /* 記事本文: 見出し */
   .section-heading { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; margin: 8px 0 0; line-height: 1.6; scroll-margin-top: 16px; }
+  .sub-heading { font-weight: 700; font-size: 0.95rem; margin: 0; line-height: 1.7; }
 
   /* 記事本文: Before/After比較 */
   .photo-compare { display: flex; gap: 10px; }
@@ -515,6 +516,10 @@
       return el('h3', { class: 'section-heading', id: block.id, text: block.label || '' });
     }
 
+    if (block.type === 'subheading') {
+      return el('p', { class: 'sub-heading', text: block.text || '' });
+    }
+
     if (block.type === 'photo') {
       var photo = photoSlot(block, 'detail-photo', isPreview);
       if (!photo) return null;
@@ -568,7 +573,8 @@
         el('p', { class: 'pr-disclosure', text: block.disclosure || 'PR・アフィリエイト広告を含みます' }),
         block.heading ? el('p', { class: 'pr-heading', text: block.heading }) : null,
         el('div', { class: 'pr-children' }, childNodes),
-        btnHref ? el('a', { class: 'pr-button', href: btnHref, text: block.buttonLabel || 'くわしく見る' }) : null
+        btnHref ? el('a', { class: 'pr-button', href: btnHref, text: block.buttonLabel || 'くわしく見る' }) : null,
+        block.footnote ? el('p', { class: 'pr-disclosure', text: block.footnote }) : null
       ]);
     }
 
@@ -591,8 +597,8 @@
 
     if (block.type === 'closing') {
       return el('div', { class: 'closing-block' }, [
-        block.text ? el('p', { class: 'detail-text', text: block.text }) : null,
-        block.emphasis ? el('p', { class: 'closing-emphasis', text: block.emphasis }) : null
+        block.emphasis ? el('p', { class: 'closing-emphasis', text: block.emphasis }) : null,
+        block.text ? el('p', { class: 'detail-text', text: block.text }) : null
       ]);
     }
 
