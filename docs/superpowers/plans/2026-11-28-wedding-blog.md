@@ -293,3 +293,21 @@ git commit -m "chore: switch to production config, clear seed data"
 - 写真01〜14: 未着
 - ごぼうスープの商品URL、InstagramのDMリンク: 未着
 - ドレス試着写真(05〜07): 撮影当日までのお楽しみの可能性があるため、後から任意のタイミングで差し替え
+
+---
+
+## 追記(2026-11-29 続き2): チェックリストUIをカード形式に変更
+
+かなさんから、別アプリ(ChatGPT)でのチェックリストUIモックアップのスクリーンショットを見せてもらい、「見た目だけ寄せる」方針で合意(AskUserQuestionで選択肢を提示し選んでもらった)。
+
+### 実施内容
+
+- TDD: `site/checklistProgress.js`(`checklistProgress(groups)` — 完了数/全体数を集計する純粋関数)を追加。`site/checklistProgress.test.js` 4ケース、RED→GREEN確認。実行: `node --test` で全40ケースPASS。
+- `site/index.html` の `checklist` ブロックを、カード形式(背景+枠線+角丸)に変更。カード冒頭に「WEDDING PREPARATION」の小ラベル、「残りの準備リスト」見出し、`完了数/全体数` のカウント、進捗バー(アクセントカラー、幅は完了率)を追加。
+- 各チェックリスト項目は `done:true/false` を明示的に持つ前提に変更(未設定時の「・」中立表示は廃止)。`posts/day01` のチェックリスト全12項目に `done:false` を追加(`ArtifactData` で version 2→3、`if_version:2`)。
+- Claude in Chromeで実機確認: 「WEDDING PREPARATION / 残りの準備リスト / 0/12」+進捗バー+2グループの○付き項目が、見せてもらった参考画像のレイアウトに近い見た目で表示されることを確認。
+
+### 残課題
+
+- 写真・商品URL・DMリンクは引き続き未着(前回と同じ)
+- 今後、準備が完了した項目は `posts/day01.body` 内の該当checklistブロックの該当itemに `done:true` をセットして更新する運用(過去記事の当時のスナップショットは変えない、という既存方針を維持)

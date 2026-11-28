@@ -244,12 +244,18 @@
   .pr-children { display: flex; flex-direction: column; gap: 14px; }
   .pr-button { align-self: flex-start; font-size: 0.85rem; font-weight: 500; color: var(--accent); text-decoration: underline; }
 
-  /* 記事本文: 準備チェックリスト */
-  .checklist { display: flex; flex-direction: column; gap: 14px; }
+  /* 記事本文: 準備チェックリスト(進捗カード形式) */
+  .checklist-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  .checklist-header { display: flex; flex-direction: column; gap: 6px; }
+  .checklist-eyebrow { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--accent); font-weight: 500; }
+  .checklist-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .checklist-title { font-family: var(--font-display); font-size: 1.05rem; margin: 0; }
+  .checklist-count { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .checklist-progress-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .checklist-progress-fill { height: 100%; background: var(--accent); border-radius: 999px; }
   .checklist-group-title { font-weight: 700; font-size: 0.9rem; margin: 0 0 4px; }
-  .checklist-item { margin: 0; font-size: 0.88rem; line-height: 1.9; }
+  .checklist-item { margin: 0; font-size: 0.88rem; line-height: 1.9; color: var(--muted); }
   .checklist-item.done { color: var(--fg); }
-  .checklist-item.todo { color: var(--muted); }
 
   /* 記事本文: 結び */
   .closing-block { padding-block: 20px 8px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
@@ -268,6 +274,7 @@
 <script src="toc.js"></script>
 <script src="prevNext.js"></script>
 <script src="photoVisible.js"></script>
+<script src="checklistProgress.js"></script>
 <script>
 (function () {
   // ---- db アクセス層 ----
@@ -580,19 +587,32 @@
 
     if (block.type === 'checklist') {
       var groups = Array.isArray(block.groups) ? block.groups : [];
-      var wrap = el('div', { class: 'checklist' });
+      var progress = window.checklistProgress(groups);
+      var fillPct = progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
+      var card = el('div', { class: 'checklist-card' }, [
+        el('div', { class: 'checklist-header' }, [
+          el('span', { class: 'checklist-eyebrow', text: 'WEDDING PREPARATION' }),
+          el('div', { class: 'checklist-title-row' }, [
+            el('p', { class: 'checklist-title', text: '残りの準備リスト' }),
+            el('span', { class: 'checklist-count', text: progress.done + '/' + progress.total })
+          ]),
+          el('div', { class: 'checklist-progress-track' }, [
+            el('div', { class: 'checklist-progress-fill', style: 'width:' + fillPct + '%' })
+          ])
+        ])
+      ]);
       groups.forEach(function (g) {
         var list = el('div', { class: 'checklist-group' }, [
           el('p', { class: 'checklist-group-title', text: g.title || '' })
         ]);
         (g.items || []).forEach(function (item) {
-          var cls = 'checklist-item' + (item.done === true ? ' done' : (item.done === false ? ' todo' : ''));
-          var mark = item.done === true ? '✓' : (item.done === false ? '○' : '・');
+          var cls = 'checklist-item' + (item.done === true ? ' done' : '');
+          var mark = item.done === true ? '✓' : '○';
           list.appendChild(el('p', { class: cls, text: mark + ' ' + (item.label || '') }));
         });
-        wrap.appendChild(list);
+        card.appendChild(list);
       });
-      return wrap;
+      return card;
     }
 
     if (block.type === 'closing') {
