@@ -431,3 +431,12 @@ git commit -m "chore: switch to production config, clear seed data"
 - 対応: `site/index.html` から `.line-screenshot-photo` の専用ルール(aspect-ratio/max-width/margin)を削除し、他の写真枠(`.detail-photo`)と同じ4:3・フル幅表示に統一。`node --test` で既存40件すべてPASSを確認(ロジック変更なし)。
 - `index.html` を7つの `.js` ファイルとともにフルの `files` マップで再publish(version 15)。Claude in Chromeでスクショ全体が読める大きさで表示されることを確認済み。
 - **Ruling**: 今後届くLINEスクショ等の横長スクリーンショットも、専用の縦長枠は作らず通常の写真枠と同じ扱いにする方針を設計ドキュメントに明記。
+
+## 追記(2026-12-02 続き7): ギャラリーの未設定枠を公開時は描画しない
+
+本人から「ドレスの画像は一旦大丈夫なので空白分だけ修正して欲しい」と指摘。ドレス試着ギャラリー(05は設定済み、06・07は未設定)で、単発写真枠と同じ「透明なスペース確保」をスワイプ式ギャラリーにもそのまま適用していたため、05の後にスワイプすると06・07の透明な空白が続いてしまっていた。
+
+- `site/index.html` の `gallery` ブロック処理に `window.shouldRenderPhoto(photo.url, isPreview)` によるフィルタを追加し、公開時は未設定の写真をそもそも配列から除外(プレビューモードでは従来通り全枠表示)。
+- `node --test` で既存40件すべてPASS(ロジック変更なし、既存のpure関数を再利用)。
+- `index.html` をフルの `files` マップで再publish(version 16)。Claude in Chromeでギャラリーが05の1枚のみで空白無く表示されることを確認済み。
+- **Ruling**: 単発 `photo` ブロック(段落内の空間確保)と `gallery` ブロック(スワイプ先の空白回避)とで、未設定時の挙動をあえて分けた。設計ドキュメントに明記済み。

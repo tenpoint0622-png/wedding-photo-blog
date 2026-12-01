@@ -549,7 +549,10 @@
 
     if (block.type === 'gallery') {
       var photos = Array.isArray(block.photos) ? block.photos : [];
-      var items = photos.map(function (p) { return photoSlot(p, 'detail-photo gallery-photo', isPreview); }).filter(Boolean);
+      // スワイプ式ギャラリーは本文の空間確保と違い、未設定の枠を並べると空白のまま
+      // スワイプできてしまうため、公開時は写真が無い枠をそもそも描画しない。
+      var visiblePhotos = photos.filter(function (p) { return window.shouldRenderPhoto((p || {}).url, isPreview); });
+      var items = visiblePhotos.map(function (p) { return photoSlot(p, 'detail-photo gallery-photo', isPreview); }).filter(Boolean);
       if (items.length === 0) return null;
       return el('div', { class: 'gallery-scroll' }, items);
     }
