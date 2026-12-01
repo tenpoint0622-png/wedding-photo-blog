@@ -422,3 +422,12 @@ git commit -m "chore: switch to production config, clear seed data"
 本人から「PRのごぼうスープの一番下の素材」「こちらも被写体が中央にくるように」と指示。PR `children` 配列の末尾(photoNumber 13)に該当。元画像は1125×2000(フルサイズ、黒帯なし)、被写体(パッケージを持つ手)は画像中央よりやや上寄りだったため、`ffmpeg -vf "crop=1125:844:0:408"` で4:3相当にオフセットクロップし、被写体を中央に配置(アセット `/_blob/23d6f032896ddea9f5c9d7d7c9a05de0`)。`placeholderLabel` も実際の内容(あじかんシリーズの商品ラインナップ)に合わせて更新。`posts/day01` を更新(version 11→12、`if_version:11`)。Claude in Chromeで反映を確認済み。
 
 これで14枠中12枚が埋まった。未設定は 06・07(ドレス試着②③)の2枠のみ。
+
+## 追記(2026-12-02 続き6): LINEスクショの専用トリミングを撤廃
+
+本人から「LINEのスクショはあのままのサイズ大きさで入れて欲しい。UPにすると文字が読めない。他の画像と大きさ同じなら合うはず」と指摘。
+
+- 原因: `.line-screenshot-photo { aspect-ratio: 9/16; max-width: 320px; }` が `.detail-photo` の `4/3` を上書きしており、実際のLINEスクショ(952×708、ほぼ横長4:3)を縦長9:16枠に`object-fit:cover`で押し込むと、幅の大半がトリミングされ文字が読めなくなっていた。
+- 対応: `site/index.html` から `.line-screenshot-photo` の専用ルール(aspect-ratio/max-width/margin)を削除し、他の写真枠(`.detail-photo`)と同じ4:3・フル幅表示に統一。`node --test` で既存40件すべてPASSを確認(ロジック変更なし)。
+- `index.html` を7つの `.js` ファイルとともにフルの `files` マップで再publish(version 15)。Claude in Chromeでスクショ全体が読める大きさで表示されることを確認済み。
+- **Ruling**: 今後届くLINEスクショ等の横長スクリーンショットも、専用の縦長枠は作らず通常の写真枠と同じ扱いにする方針を設計ドキュメントに明記。
