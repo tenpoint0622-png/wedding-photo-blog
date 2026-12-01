@@ -416,3 +416,9 @@ git commit -m "chore: switch to production config, clear seed data"
 - `posts/day01` の photoNumber 14 の `url` を新アセットに差し替え。`ArtifactData` で更新(version 10→11、`if_version:10`)。
 - Claude in Chromeで反映を確認済み。3人が枠の中央に収まっている。
 - **Ruling**: PIL/ImageMagickは未インストールのためffmpegの `crop` フィルタで代替。座標は元画像を目視確認した上での手動算出(今後も同様の縦長動画キャプチャが来た場合はこの手順を踏襲する)。
+
+## 追記(2026-12-02 続き5): PRセクション一番下の素材(ごぼうスープのバリエーション)を反映
+
+本人から「PRのごぼうスープの一番下の素材」「こちらも被写体が中央にくるように」と指示。PR `children` 配列の末尾(photoNumber 13)に該当。元画像は1125×2000(フルサイズ、黒帯なし)、被写体(パッケージを持つ手)は画像中央よりやや上寄りだったため、`ffmpeg -vf "crop=1125:844:0:408"` で4:3相当にオフセットクロップし、被写体を中央に配置(アセット `/_blob/23d6f032896ddea9f5c9d7d7c9a05de0`)。`placeholderLabel` も実際の内容(あじかんシリーズの商品ラインナップ)に合わせて更新。`posts/day01` を更新(version 11→12、`if_version:11`)。Claude in Chromeで反映を確認済み。
+
+これで14枠中12枚が埋まった。未設定は 06・07(ドレス試着②③)の2枠のみ。
