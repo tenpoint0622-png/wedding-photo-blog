@@ -9,8 +9,9 @@ function computeHeroTitle(cfg, today) {
 
   if (todayMidnight >= shootDate) return title;
 
-  var daysLeft = Math.ceil((shootDate - todayMidnight) / 86400000);
-  return 'ウェディングフォト撮影まであと' + daysLeft + '日';
+  // 記事側の固定日数バッジ(computeBadge.js)と数字が食い違って見えるとの指摘(2026-12-03)を受け、
+  // トップの見出しは日数を出さない固定の文言にする。
+  return 'ウェディングフォト撮影までの全記録';
 }
 
 // タイトルが1行に収まるよう、文字数から逆算したフォントサイズ(rem)を返す。

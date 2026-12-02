@@ -8,16 +8,16 @@ test('shootDate未設定なら、設定済みのタイトルをそのまま返�
   assert.strictEqual(title, '家族3人、ドレスを着る日まで。');
 });
 
-test('撮影日より前なら、今日からの残り日数でカウントダウン表示になる', () => {
+test('撮影日より前なら、日数を出さない固定の見出しになる(記事側の固定日数バッジと数字が食い違って見えるため)', () => {
   const cfg = { title: '家族3人、ドレスを着る日まで。', shootDate: '2026-12-08' };
   const title = computeHeroTitle(cfg, new Date('2026-11-28'));
-  assert.strictEqual(title, 'ウェディングフォト撮影まであと10日');
+  assert.strictEqual(title, 'ウェディングフォト撮影までの全記録');
 });
 
-test('撮影前日は「あと1日」になる', () => {
+test('撮影前日でも同じ固定の見出しになる', () => {
   const cfg = { title: '家族3人、ドレスを着る日まで。', shootDate: '2026-12-08' };
   const title = computeHeroTitle(cfg, new Date('2026-12-07'));
-  assert.strictEqual(title, 'ウェディングフォト撮影まであと1日');
+  assert.strictEqual(title, 'ウェディングフォト撮影までの全記録');
 });
 
 test('撮影当日は、カウントダウンではなく設定済みのタイトルに戻る', () => {
