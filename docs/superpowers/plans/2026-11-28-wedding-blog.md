@@ -490,3 +490,13 @@ git commit -m "chore: switch to production config, clear seed data"
 - TDD: `heroCountdown.test.js`の「撮影日より前」の2テストを新しい期待値(`'ウェディングフォト撮影までの全記録'`)に書き換えてRED確認→`heroCountdown.js`の該当分岐(`today < shootDate`)を`daysLeft`計算から固定文字列返却に変更してGREEN確認(`node --test`で40件中40件PASS)。撮影当日・撮影後・`shootDate`未設定の分岐は変更していない(そちらは元々`cfg.title`に戻る仕様のまま)。
 - Claude Artifact(version 18)・GitHub Pages(`docs/heroCountdown.js`も同期しコミット・push)の両方で、トップ見出しが「ウェディングフォト撮影までの全記録」に変わったことを確認済み。
 - **Ruling**: 「全記録」という文言は撮影前・撮影後どちらで読んでも違和感がない(むしろ撮影後に読み返す記事群のまとめとしても自然)と判断し、`today < shootDate`の分岐のみを変更。撮影日到達後に`cfg.title`へ戻る既存の分岐はそのまま維持した(本人からそちらの変更依頼は無かったため)。
+
+## 追記(2026-12-03 続き2): アイテムまとめ入り口を楽天ROOMへの外部リンクに
+
+本人から「もう楽天ROOMのリンクも貼っていた方が良いかも」とURL(`https://room.rakuten.co.jp/room_7c09586e3f/items`)を受領。最初はPR内の「私が食べているごぼうスープはこちら」ボタン(`buttonUrl`)向けだと解釈してデータ更新の準備をしたが、本人から「だけどごぼうスープは公式サイトのリンクに鳴るので違うよ」と訂正が入った。改めて用途を確認したところ、ホームの「実際に使ったアイテムまとめ」の入り口に使いたいとのこと。
+
+- `config/site`に`itemsEntryUrl`フィールドを追加(`ArtifactData update`、version 12→13)。`site/index.html`の`DEFAULT_SITE_CONFIG`にも同名フィールドを追加し、`renderHome()`の`.items-entry`リンクの`href`を`window.safeUrl(cfg.itemsEntryUrl) || '#items'`に変更(未設定時は従来通りサイト内`#items`ページへ)。
+- `node --test`で既存40件すべてPASS(純粋関数のロジック変更はなし)。
+- Claude Artifact(version 19)をフルの`files`マップで再publishし、Claude in Chromeで入り口カードをクリック→楽天ROOM(`かな@30代新米ママ のROOM`)に正しく遷移することを確認。
+- GitHub Pages側は`docs/index.html`に同じ2箇所の変更を直接適用(`site/index.html`全体を上書きコピーしようとして、GitHub Pages用に書き換えていた`db`読み込み部分やdoctype骨格を壊しかけたため、コミット前に`git checkout`で取り消し、該当2箇所だけを個別に編集し直した)。`docs/data/config.json`にも`itemsEntryUrl`を追記し、ローカルの静的サーバーで同様に遷移を確認済み。
+- **Ruling**: ごぼうスープPRの`buttonUrl`は本人の訂正通り未設定(`null`)のまま維持。公式サイトのURLが届き次第、別途設定する。

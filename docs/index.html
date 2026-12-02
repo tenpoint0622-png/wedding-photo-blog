@@ -299,7 +299,8 @@
     locationTag: '',
     title: '家族3人、ドレスを着る日まで。',
     subtitle: 'ママになった私のウェディングフォト。準備も、美容も、家族との時間も。ありのままの記録。',
-    eyecatchLabel: 'OUR FAMILY STORY'
+    eyecatchLabel: 'OUR FAMILY STORY',
+    itemsEntryUrl: null
   };
 
   function mergeConfig(defaults, data) {
@@ -485,7 +486,8 @@
       root.appendChild(list);
     }
 
-    root.appendChild(el('a', { class: 'items-entry', href: '#items' }, [
+    var itemsEntryHref = window.safeUrl(cfg.itemsEntryUrl) || '#items';
+    root.appendChild(el('a', { class: 'items-entry', href: itemsEntryHref }, [
       el('span', { class: 'label', text: 'MY FAVORITE ITEMS' }),
       el('span', { class: 'heading', text: '実際に使ったアイテムまとめ' }),
       el('span', { class: 'desc', text: '準備で使っているもの・買ってよかったものを見る →' })
