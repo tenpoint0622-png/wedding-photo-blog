@@ -440,3 +440,14 @@ git commit -m "chore: switch to production config, clear seed data"
 - `node --test` で既存40件すべてPASS(ロジック変更なし、既存のpure関数を再利用)。
 - `index.html` をフルの `files` マップで再publish(version 16)。Claude in Chromeでギャラリーが05の1枚のみで空白無く表示されることを確認済み。
 - **Ruling**: 単発 `photo` ブロック(段落内の空間確保)と `gallery` ブロック(スワイプ先の空白回避)とで、未設定時の挙動をあえて分けた。設計ドキュメントに明記済み。
+
+## 追記(2026-12-02 続き8): 見出しフォントを筑紫Aオールド丸ゴシック(代替)の太字に変更
+
+本人から「見出しのところがまた明朝体にもどっているから筑紫A丸のふと文字にしてほしい」と指摘。`--font-display` が `'Shippori Mincho', serif`(明朝体)のままになっていた。
+
+- 筑紫Aオールド丸ゴシックはフォントワークス社の有償フォントで、Webフォントとして埋め込むライセンス・ファイルがこの環境に無いため、そのまま使うことはできない。
+- 代替として、本文用に既に読み込んでいる `Zen Kaku Gothic New` と同系統の丸ゴシック体 `Zen Maru Gothic`(Google Fonts・無料)を採用し、`--font-display` を `'Zen Maru Gothic', sans-serif` に変更。Google Fontsの読み込みリンクも `Shippori Mincho` から `Zen Maru Gothic:wght@500;700;900` に差し替え。
+- `--font-display` を使う見出し系クラス(`h1.title` / `.items-entry .heading` / `.section-heading` / `.pr-heading` / `.checklist-title` / `.closing-emphasis`)の `font-weight` を700(太字)に統一。
+- `node --test` で既存40件すべてPASS(ロジック変更なし、CSSのみ)。
+- `index.html` をフルの `files` マップで再publish(version 17)。Claude in Chromeでタイトル・章見出しが丸ゴシックの太字で表示されることを確認済み。
+- **Ruling**: 指定の有償フォントが使えないため、見た目の系統(丸みのあるゴシック・太字)が近い無料フォントで代替した。正確な書体が必要なら、本人がフォントファイルを用意できれば `@font-face` での差し替えも検討する(設計ドキュメントにも明記)。
