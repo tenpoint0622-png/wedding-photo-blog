@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>家族3人、ドレスを着る日まで。</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+  /* レイアウト: スマホ幅の1カラム雑誌フィード。トップ(ヒーロー+記事一覧)/記事詳細/アイテム一覧の3ビューをハッシュで切り替える */
+  :root {
+    --bg: #FAF6EF;
+    --surface: #FFFFFF;
+    --surface-2: #F1E7D8;
+    --fg: #3B332B;
+    --muted: #8C7E6E;
+    --accent: #B8905A;
+    --border: #E7DCC8;
+    /* 筑紫Aオールド丸ゴシックは有償フォントで埋め込めないため、同系統の丸ゴシックで代替 */
+    --font-display: 'Zen Maru Gothic', sans-serif;
+    --font-body: 'Zen Kaku Gothic New', sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1E1A16;
+      --surface: #2A241C;
+      --surface-2: #332B21;
+      --fg: #F1E9DC;
+      --muted: #B6A98F;
+      --accent: #D8AE72;
+      --border: #463B2C;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1E1A16;
+    --surface: #2A241C;
+    --surface-2: #332B21;
+    --fg: #F1E9DC;
+    --muted: #B6A98F;
+    --accent: #D8AE72;
+    --border: #463B2C;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+  a { color: var(--accent); }
+  .page {
+    max-width: 480px;
+    margin: 0 auto;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .hero-photo {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero-photo .placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 0.85rem; text-align: center; padding: 16px;
+  }
+  .location-tag {
+    position: absolute; left: 14px; bottom: 14px;
+    background: rgba(255,255,255,0.85);
+    color: #3B332B;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .eyecatch {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-align: center;
+    font-weight: 500;
+  }
+  h1.title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.8rem;
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+  }
+  .subtitle {
+    color: var(--muted);
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    margin: 0;
+  }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+  .post-list { display: flex; flex-direction: column; gap: 20px; }
+  .post-card {
+    display: flex;
+    gap: 14px;
+    text-decoration: none;
+    color: inherit;
+    align-items: flex-start;
+  }
+  .post-thumb {
+    flex: 0 0 76px;
+    width: 76px; height: 76px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .post-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .post-thumb .placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 1.3rem;
+  }
+  .post-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    background: var(--surface-2);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .post-title { font-weight: 700; font-size: 0.98rem; line-height: 1.5; margin: 0; }
+  .post-excerpt { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin: 0; }
+  .read-more { font-size: 0.82rem; font-weight: 500; }
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+  .items-entry {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .items-entry .label { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--accent); font-weight: 500; }
+  .items-entry .heading { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; }
+  .items-entry .desc { color: var(--muted); font-size: 0.82rem; }
+  .back-link { font-size: 0.85rem; font-weight: 500; text-decoration: none; }
+  .detail-title { font-family: var(--font-body); font-weight: 700; font-size: 1.5rem; line-height: 1.5; margin: 12px 0 4px; }
+  .detail-blocks { display: flex; flex-direction: column; gap: 16px; }
+  .detail-text { line-height: 2; font-size: 0.95rem; white-space: pre-wrap; margin: 0; }
+  .detail-photo { border-radius: 16px; overflow: hidden; background: var(--surface-2); aspect-ratio: 4/3; }
+  .detail-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .detail-photo .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .photo-caption { color: var(--muted); font-size: 0.78rem; margin: 6px 0 0; text-align: center; }
+  .disclosure {
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 12px 14px;
+    line-height: 1.7;
+  }
+  .affiliate-links { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+  .items-grid { display: flex; flex-direction: column; gap: 18px; }
+  .item-card { display: flex; gap: 14px; }
+  .item-photo { flex: 0 0 84px; width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+  .item-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .item-photo .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.3rem; }
+  .item-name { font-weight: 700; font-size: 0.95rem; margin: 0 0 4px; }
+  .item-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin: 0 0 4px; }
+
+  /* 記事詳細: DAYバッジ・サブタイトル・メインビジュアル・目次 */
+  .detail-badges { display: flex; gap: 8px; margin-top: 4px; }
+  .badge.day-badge { background: var(--accent); color: #FFF; }
+  .detail-subtitle { color: var(--muted); font-size: 0.88rem; line-height: 1.7; margin: 4px 0 0; }
+  .main-visual-wrap { margin-top: 4px; }
+  .toc { display: flex; flex-direction: column; gap: 7px; background: var(--surface-2); border-radius: 14px; padding: 14px 16px; }
+  .toc-link { font-size: 0.84rem; color: var(--fg); text-decoration: none; }
+
+  /* 記事詳細: 写真枠共通(メインビジュアル・比較・ギャラリー・LINEスクショ) */
+  .detail-photo, .main-visual, .gallery-photo, .line-screenshot-photo, .compare-photo {
+    border-radius: 16px; overflow: hidden; background: var(--surface-2);
+  }
+  /* 写真未設定・非プレビュー時: ラベルは出さず、間隔(スペース)だけ確保する */
+  .photo-slot-empty { background: transparent; }
+  .detail-photo img, .main-visual img, .gallery-photo img, .line-screenshot-photo img, .compare-photo img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .detail-photo .placeholder, .main-visual .placeholder, .gallery-photo .placeholder,
+  .line-screenshot-photo .placeholder, .compare-photo .placeholder {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 0.78rem; text-align: center; padding: 12px; line-height: 1.6;
+  }
+  .main-visual { aspect-ratio: 3 / 2; }
+  .gallery-photo { aspect-ratio: 3 / 4; flex: 0 0 72%; scroll-snap-align: center; }
+  .compare-photo { aspect-ratio: 1 / 1; }
+  /* LINEスクショは他の写真枠と同じ4:3のまま表示する(本人からの指定: 専用の縦長トリミングだと文字が読めなくなるため) */
+
+  /* 記事本文: 見出し */
+  .section-heading { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; margin: 8px 0 0; line-height: 1.6; scroll-margin-top: 16px; }
+  .sub-heading { font-weight: 700; font-size: 0.95rem; margin: 0; line-height: 1.7; }
+
+  /* 記事本文: Before/After比較 */
+  .photo-compare { display: flex; gap: 10px; }
+  .compare-side { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; }
+  .compare-label { text-align: center; font-size: 0.76rem; color: var(--muted); margin: 0; }
+
+  /* 記事本文: スワイプギャラリー */
+  .gallery-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .gallery-scroll::-webkit-scrollbar { display: none; }
+
+  /* 記事本文: 予算などのハイライト表示 */
+  .highlight-badge { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+  .highlight-label { font-size: 0.76rem; color: var(--muted); margin: 0; letter-spacing: 0.04em; }
+  .highlight-value { font-size: 1.3rem; font-weight: 700; color: var(--accent); margin: 0; font-family: var(--font-display); }
+  .highlight-note { font-size: 0.74rem; color: var(--muted); margin: 0; }
+
+  /* 記事本文: 読者への問いかけ */
+  .reader-question { background: var(--surface-2); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .reader-question-text { margin: 0; line-height: 1.8; font-size: 0.95rem; }
+  .reader-question-link { align-self: flex-start; font-size: 0.85rem; font-weight: 500; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 999px; text-decoration: none; }
+
+  /* 記事本文: PR/アフィリエイトの自然な紹介 */
+  .pr-block { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .pr-disclosure { font-size: 0.72rem; color: var(--muted); margin: 0; }
+  .pr-heading { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; margin: 0; }
+  .pr-children { display: flex; flex-direction: column; gap: 14px; }
+  .pr-button { align-self: flex-start; font-size: 0.85rem; font-weight: 500; color: var(--accent); text-decoration: underline; }
+
+  /* 記事本文: 準備チェックリスト(進捗カード形式) */
+  .checklist-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  .checklist-header { display: flex; flex-direction: column; gap: 6px; }
+  .checklist-eyebrow { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--accent); font-weight: 500; }
+  .checklist-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .checklist-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; margin: 0; }
+  .checklist-count { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .checklist-progress-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .checklist-progress-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+  .checklist-group-title { font-weight: 700; font-size: 0.9rem; margin: 0 0 4px; }
+  .checklist-item { margin: 0; font-size: 0.88rem; line-height: 1.9; color: var(--muted); }
+  .checklist-item.done { color: var(--fg); }
+
+  /* 記事本文: 結び */
+  .closing-block { padding-block: 20px 8px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+  .closing-emphasis { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; margin: 0; color: var(--accent); }
+
+  /* 記事詳細: 前後記事ナビ */
+  .prev-next-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; font-size: 0.82rem; }
+  .prev-next-link { text-decoration: none; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div id="app" class="page"></div>
+
+<script src="computeBadge.js"></script>
+<script src="safeUrl.js"></script>
+<script src="heroCountdown.js"></script>
+<script src="toc.js"></script>
+<script src="prevNext.js"></script>
+<script src="photoVisible.js"></script>
+<script src="checklistProgress.js"></script>
+<script>
+(function () {
+  // ---- 静的データ読み込み層(GitHub Pages公開用。Artifact版のArtifactDataの代わりにdata/*.jsonを読む) ----
+  function fetchJSON(path) {
+    return fetch(path).then(function (res) {
+      if (!res.ok) throw new Error('fetch failed: ' + path);
+      return res.json();
+    });
+  }
+
+  var DEFAULT_SITE_CONFIG = {
+    shootDate: null,
+    familyPhoto: null,
+    locationTag: '',
+    title: '家族3人、ドレスを着る日まで。',
+    subtitle: 'ママになった私のウェディングフォト。準備も、美容も、家族との時間も。ありのままの記録。',
+    eyecatchLabel: 'OUR FAMILY STORY'
+  };
+
+  function mergeConfig(defaults, data) {
+    var merged = Object.assign({}, defaults);
+    Object.keys(data || {}).forEach(function (k) {
+      if (data[k] !== null && data[k] !== undefined) merged[k] = data[k];
+    });
+    return merged;
+  }
+
+  // status: 'loading' | 'ready' | 'unavailable'
+  var state = {
+    view: parseHash(),
+    siteConfig: DEFAULT_SITE_CONFIG,
+    siteStatus: 'loading',
+    posts: [],
+    postsStatus: 'loading',
+    items: [],
+    itemsStatus: 'loading'
+  };
+
+  // プレビューモード(写真未設定の仮枠を見せる)は、クエリ文字列ではなくハッシュ末尾の
+  // トークンで判定する。Artifactの埋め込みiframeにはクエリ文字列が渡らず、
+  // またハッシュに「&」「=」を含めると親フレーム側で正しく中継されないため(2026-11-29確認)、
+  // 記号を含まない末尾トークンを使う。例: #post-day01-preview1
+  function parseHash() {
+    var h = location.hash.replace(/^#/, '').replace(/-preview1$/, '');
+    if (h === 'items') return { name: 'items' };
+    if (h.indexOf('post-') === 0) return { name: 'post', id: h.slice(5) };
+    return { name: 'home' };
+  }
+
+  window.addEventListener('hashchange', function () {
+    state.view = parseHash();
+    renderApp();
+    window.scrollTo(0, 0);
+  });
+
+  // ---- 静的データの読み込み(一度だけ) ----
+  // data/posts.json はビルド時にpostDate降順でソート済みのため、ここでの並べ替えは不要。
+  function subscribeAll() {
+    fetchJSON('data/config.json').then(function (data) {
+      state.siteConfig = mergeConfig(DEFAULT_SITE_CONFIG, data || {});
+      state.siteStatus = 'ready';
+      renderApp();
+    }, function () {
+      state.siteStatus = 'unavailable';
+      renderApp();
+    });
+
+    fetchJSON('data/posts.json').then(function (data) {
+      state.posts = Array.isArray(data) ? data : [];
+      state.postsStatus = 'ready';
+      renderApp();
+    }, function () {
+      state.postsStatus = 'unavailable';
+      renderApp();
+    });
+
+    fetchJSON('data/items.json').then(function (data) {
+      state.items = Array.isArray(data) ? data : [];
+      state.itemsStatus = 'ready';
+      renderApp();
+    }, function () {
+      state.itemsStatus = 'unavailable';
+      renderApp();
+    });
+  }
+
+  // ---- DOM組み立てヘルパー ----
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === 'class') node.className = attrs[k];
+        else if (k === 'text') node.textContent = attrs[k];
+        else if (k === 'style') node.style.cssText = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function photoBox(url, className, placeholderText) {
+    var safe = window.safeUrl(url);
+    var box = el('div', { class: className });
+    if (safe) {
+      var img = el('img', { src: safe, loading: 'lazy', alt: '' });
+      img.addEventListener('error', function () {
+        box.innerHTML = '';
+        box.appendChild(el('div', { class: 'placeholder', text: placeholderText || '写真準備中' }));
+      });
+      box.appendChild(img);
+    } else {
+      box.appendChild(el('div', { class: 'placeholder', text: placeholderText || '写真準備中' }));
+    }
+    return box;
+  }
+
+  // 記事本文中の「写真番号つき」の写真枠。
+  // URL未設定のときは、プレビューモード(?preview=1)でだけ番号入りの仮枠を見せ、
+  // 一般公開では何も表示しない(未完成の見た目を出さないため)。
+  function isPreviewMode() {
+    return /-preview1$/.test(location.hash);
+  }
+
+  function photoSlot(spec, className, isPreview) {
+    spec = spec || {};
+    if (!window.shouldRenderPhoto(spec.url, isPreview)) {
+      // 公開時は番号入りラベルを出さず、段落の切れ目が分かるよう空間だけ確保する。
+      return el('div', { class: className + ' photo-slot-empty' });
+    }
+    var safe = window.safeUrl(spec.url);
+    var box = el('div', { class: className });
+    if (safe) {
+      var img = el('img', { src: safe, loading: 'lazy', alt: '' });
+      img.addEventListener('error', function () {
+        box.innerHTML = '';
+        box.appendChild(el('div', { class: 'placeholder', text: '写真を読み込めませんでした' }));
+      });
+      box.appendChild(img);
+    } else {
+      var label = spec.photoNumber
+        ? ('【写真' + spec.photoNumber + '】' + (spec.placeholderLabel || ''))
+        : (spec.placeholderLabel || '写真準備中');
+      box.appendChild(el('div', { class: 'placeholder', text: label }));
+    }
+    return box;
+  }
+
+  function loadingOrUnavailable(status, emptyMessage) {
+    if (status === 'loading') return el('div', { class: 'empty-state', text: '読み込み中です…' });
+    if (status === 'unavailable') return el('div', { class: 'empty-state', text: '読み込めませんでした。少し時間をおいて開き直してください。' });
+    return el('div', { class: 'empty-state', text: emptyMessage });
+  }
+
+  // ---- 画面: トップページ ----
+  function renderHome(root) {
+    var cfg = state.siteConfig;
+
+    var hero = el('div', { class: 'hero-photo' });
+    var safeFamilyPhoto = window.safeUrl(cfg.familyPhoto);
+    if (safeFamilyPhoto) {
+      hero.appendChild(el('img', { src: safeFamilyPhoto, alt: '' }));
+    } else {
+      hero.appendChild(el('div', { class: 'placeholder', text: '家族写真、準備中です' }));
+    }
+    if (cfg.locationTag) {
+      hero.appendChild(el('div', { class: 'location-tag', text: cfg.locationTag }));
+    }
+
+    var heroTitle = window.computeHeroTitle(cfg, new Date());
+    var titleFontSize = window.fitTitleFontSize(heroTitle);
+    var intro = el('div', { class: 'intro' }, [
+      hero,
+      cfg.eyecatchLabel ? el('div', { class: 'eyecatch', text: cfg.eyecatchLabel }) : null,
+      el('h1', { class: 'title', text: heroTitle, style: 'font-size:' + titleFontSize }),
+      cfg.subtitle ? el('p', { class: 'subtitle', text: cfg.subtitle }) : null,
+      el('hr', { class: 'divider' })
+    ]);
+    root.appendChild(intro);
+
+    if (state.postsStatus !== 'ready') {
+      root.appendChild(loadingOrUnavailable(state.postsStatus, ''));
+    } else if (state.posts.length === 0) {
+      root.appendChild(el('div', { class: 'empty-state', text: 'まだ記事がありません。最初の記録をおたのしみに。' }));
+    } else {
+      var list = el('div', { class: 'post-list' });
+      state.posts.forEach(function (post) {
+        var badge = window.computeBadge(post, cfg, new Date());
+        var card = el('a', { class: 'post-card', href: '#post-' + post.id }, [
+          photoBox(post.thumbnail, 'post-thumb', ''),
+          el('div', { class: 'post-body' }, [
+            badge.type !== 'none' ? el('span', { class: 'badge', text: badge.label }) : null,
+            el('p', { class: 'post-title', text: post.title || '' }),
+            el('p', { class: 'post-excerpt', text: post.excerpt || '' }),
+            el('span', { class: 'read-more', text: '記事を読む →' })
+          ])
+        ]);
+        list.appendChild(card);
+      });
+      root.appendChild(list);
+    }
+
+    root.appendChild(el('a', { class: 'items-entry', href: '#items' }, [
+      el('span', { class: 'label', text: 'MY FAVORITE ITEMS' }),
+      el('span', { class: 'heading', text: '実際に使ったアイテムまとめ' }),
+      el('span', { class: 'desc', text: '準備で使っているもの・買ってよかったものを見る →' })
+    ]));
+  }
+
+  // ---- 画面: 記事詳細 ----
+  function disclosureNode() {
+    return el('div', {
+      class: 'disclosure',
+      text: '※このページにはアフィリエイトリンクが含まれます。リンク先での購入により、紹介者に紹介料が支払われることがあります。'
+    });
+  }
+
+  function renderBodyBlock(block, isPreview) {
+    if (!block) return null;
+
+    if (block.type === 'heading') {
+      return el('h3', { class: 'section-heading', id: block.id, text: block.label || '' });
+    }
+
+    if (block.type === 'subheading') {
+      return el('p', { class: 'sub-heading', text: block.text || '' });
+    }
+
+    if (block.type === 'photo') {
+      var photo = photoSlot(block, 'detail-photo', isPreview);
+      if (!photo) return null;
+      return el('div', {}, [photo, block.caption ? el('p', { class: 'photo-caption', text: block.caption }) : null]);
+    }
+
+    if (block.type === 'photoCompare') {
+      var beforeBox = photoSlot(block.before, 'detail-photo compare-photo', isPreview);
+      var afterBox = photoSlot(block.after, 'detail-photo compare-photo', isPreview);
+      if (!beforeBox && !afterBox) return null;
+      var row = el('div', { class: 'photo-compare' });
+      if (beforeBox) row.appendChild(el('div', { class: 'compare-side' }, [beforeBox, block.before && block.before.label ? el('p', { class: 'compare-label', text: block.before.label }) : null]));
+      if (afterBox) row.appendChild(el('div', { class: 'compare-side' }, [afterBox, block.after && block.after.label ? el('p', { class: 'compare-label', text: block.after.label }) : null]));
+      return row;
+    }
+
+    if (block.type === 'gallery') {
+      var photos = Array.isArray(block.photos) ? block.photos : [];
+      // スワイプ式ギャラリーは本文の空間確保と違い、未設定の枠を並べると空白のまま
+      // スワイプできてしまうため、公開時は写真が無い枠をそもそも描画しない。
+      var visiblePhotos = photos.filter(function (p) { return window.shouldRenderPhoto((p || {}).url, isPreview); });
+      var items = visiblePhotos.map(function (p) { return photoSlot(p, 'detail-photo gallery-photo', isPreview); }).filter(Boolean);
+      if (items.length === 0) return null;
+      return el('div', { class: 'gallery-scroll' }, items);
+    }
+
+    if (block.type === 'lineScreenshot') {
+      var shot = photoSlot(block, 'detail-photo line-screenshot-photo', isPreview);
+      if (!shot) return null;
+      return el('div', { class: 'line-screenshot' }, [shot]);
+    }
+
+    if (block.type === 'highlight') {
+      return el('div', { class: 'highlight-badge' }, [
+        block.label ? el('p', { class: 'highlight-label', text: block.label }) : null,
+        el('p', { class: 'highlight-value', text: block.value || '' }),
+        block.note ? el('p', { class: 'highlight-note', text: block.note }) : null
+      ]);
+    }
+
+    if (block.type === 'readerQuestion') {
+      var dmHref = window.safeUrl(block.dmUrl);
+      return el('div', { class: 'reader-question' }, [
+        el('p', { class: 'reader-question-text', text: block.text || '' }),
+        dmHref ? el('a', { class: 'reader-question-link', href: dmHref, text: block.dmLabel || 'DMで教えてください' }) : null
+      ]);
+    }
+
+    if (block.type === 'pr') {
+      var children = Array.isArray(block.children) ? block.children : [];
+      var childNodes = children.map(function (c) { return renderBodyBlock(c, isPreview); }).filter(Boolean);
+      var btnHref = window.safeUrl(block.buttonUrl);
+      return el('div', { class: 'pr-block' }, [
+        el('p', { class: 'pr-disclosure', text: block.disclosure || 'PR・アフィリエイト広告を含みます' }),
+        block.heading ? el('p', { class: 'pr-heading', text: block.heading }) : null,
+        el('div', { class: 'pr-children' }, childNodes),
+        btnHref ? el('a', { class: 'pr-button', href: btnHref, text: block.buttonLabel || 'くわしく見る' }) : null,
+        block.footnote ? el('p', { class: 'pr-disclosure', text: block.footnote }) : null
+      ]);
+    }
+
+    if (block.type === 'checklist') {
+      var groups = Array.isArray(block.groups) ? block.groups : [];
+      var progress = window.checklistProgress(groups);
+      var fillPct = progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
+      var card = el('div', { class: 'checklist-card' }, [
+        el('div', { class: 'checklist-header' }, [
+          el('span', { class: 'checklist-eyebrow', text: 'WEDDING PREPARATION' }),
+          el('div', { class: 'checklist-title-row' }, [
+            el('p', { class: 'checklist-title', text: '残りの準備リスト' }),
+            el('span', { class: 'checklist-count', text: progress.done + '/' + progress.total })
+          ]),
+          el('div', { class: 'checklist-progress-track' }, [
+            el('div', { class: 'checklist-progress-fill', style: 'width:' + fillPct + '%' })
+          ])
+        ])
+      ]);
+      groups.forEach(function (g) {
+        var list = el('div', { class: 'checklist-group' }, [
+          el('p', { class: 'checklist-group-title', text: g.title || '' })
+        ]);
+        (g.items || []).forEach(function (item) {
+          var cls = 'checklist-item' + (item.done === true ? ' done' : '');
+          var mark = item.done === true ? '✓' : '○';
+          list.appendChild(el('p', { class: cls, text: mark + ' ' + (item.label || '') }));
+        });
+        card.appendChild(list);
+      });
+      return card;
+    }
+
+    if (block.type === 'closing') {
+      return el('div', { class: 'closing-block' }, [
+        block.emphasis ? el('p', { class: 'closing-emphasis', text: block.emphasis }) : null,
+        block.text ? el('p', { class: 'detail-text', text: block.text }) : null
+      ]);
+    }
+
+    return el('p', { class: 'detail-text', text: block.text || '' });
+  }
+
+  function renderPostDetail(root, postId) {
+    var isPreview = isPreviewMode();
+    root.appendChild(el('a', { class: 'back-link', href: '#home' }, [document.createTextNode('← トップに戻る')]));
+
+    if (state.postsStatus !== 'ready') {
+      root.appendChild(loadingOrUnavailable(state.postsStatus, 'この記事は見つかりませんでした。'));
+      return;
+    }
+    var post = state.posts.filter(function (p) { return p.id === postId; })[0];
+    if (!post) {
+      root.appendChild(el('div', { class: 'empty-state', text: 'この記事は見つかりませんでした。' }));
+      return;
+    }
+
+    var badge = window.computeBadge(post, state.siteConfig, new Date());
+    var badgeRow = el('div', { class: 'detail-badges' }, [
+      post.dayLabel ? el('span', { class: 'badge day-badge', text: post.dayLabel }) : null,
+      badge.type !== 'none' ? el('span', { class: 'badge', text: badge.label }) : null
+    ]);
+    root.appendChild(badgeRow);
+
+    root.appendChild(el('h2', { class: 'detail-title', text: post.title || '' }));
+    if (post.subtitle) root.appendChild(el('p', { class: 'detail-subtitle', text: post.subtitle }));
+
+    var mv = post.mainVisual ? photoSlot(post.mainVisual, 'main-visual', isPreview) : null;
+    if (mv) root.appendChild(el('div', { class: 'main-visual-wrap' }, [mv]));
+
+    if (post.intro) root.appendChild(el('p', { class: 'detail-text', text: post.intro }));
+
+    var tocItems = window.buildToc(post.body);
+    if (tocItems.length > 0) {
+      var tocNav = el('nav', { class: 'toc' });
+      tocItems.forEach(function (item) {
+        var link = el('a', { class: 'toc-link', href: '#', text: item.label });
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          var target = document.getElementById(item.id);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        tocNav.appendChild(link);
+      });
+      root.appendChild(tocNav);
+    }
+
+    var hasLinks = post.affiliateLinks && post.affiliateLinks.length > 0;
+    if (hasLinks) root.appendChild(disclosureNode());
+
+    var blocks = Array.isArray(post.body) ? post.body : [];
+    if (blocks.length > 0) {
+      var blockWrap = el('div', { class: 'detail-blocks' });
+      blocks.forEach(function (block) {
+        var node = renderBodyBlock(block, isPreview);
+        if (node) blockWrap.appendChild(node);
+      });
+      root.appendChild(blockWrap);
+    }
+
+    if (hasLinks) {
+      var linksBox = el('div', { class: 'affiliate-links' });
+      post.affiliateLinks.forEach(function (link) {
+        var href = window.safeUrl(link.url);
+        if (href) linksBox.appendChild(el('a', { href: href, text: link.label || link.url }));
+      });
+      root.appendChild(linksBox);
+    }
+
+    var pn = window.getPrevNext(state.posts, post.id);
+    root.appendChild(el('div', { class: 'prev-next-nav' }, [
+      pn.prev ? el('a', { class: 'prev-next-link', href: '#post-' + pn.prev.id, text: '← 前の記事' }) : el('span'),
+      el('a', { class: 'prev-next-link', href: '#home', text: '記事一覧' }),
+      pn.next ? el('a', { class: 'prev-next-link', href: '#post-' + pn.next.id, text: '次の記事 →' }) : el('span')
+    ]));
+  }
+
+  // ---- 画面: アイテムまとめ ----
+  function renderItemsPage(root) {
+    root.appendChild(el('a', { class: 'back-link', href: '#home' }, [document.createTextNode('← トップに戻る')]));
+    root.appendChild(el('h2', { class: 'detail-title', text: '実際に使ったアイテムまとめ' }));
+
+    if (state.itemsStatus !== 'ready') {
+      root.appendChild(loadingOrUnavailable(state.itemsStatus, 'まだアイテムがありません。'));
+      return;
+    }
+    if (state.items.length === 0) {
+      root.appendChild(el('div', { class: 'empty-state', text: 'まだアイテムがありません。' }));
+      return;
+    }
+
+    if (state.items.some(function (item) { return !!item.affiliateLink; })) {
+      root.appendChild(disclosureNode());
+    }
+
+    var grid = el('div', { class: 'items-grid' });
+    state.items.forEach(function (item) {
+      var href = window.safeUrl(item.affiliateLink);
+      var card = el('div', { class: 'item-card' }, [
+        photoBox(item.photo, 'item-photo', ''),
+        el('div', { class: 'post-body' }, [
+          el('p', { class: 'item-name', text: item.name || '' }),
+          item.description ? el('p', { class: 'item-desc', text: item.description }) : null,
+          href ? el('a', { href: href, class: 'read-more', text: 'くわしく見る →' }) : null
+        ])
+      ]);
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  }
+
+  // ---- ルーター ----
+  function renderApp() {
+    var root = document.getElementById('app');
+    root.innerHTML = '';
+
+    if (state.view.name === 'post') {
+      renderPostDetail(root, state.view.id);
+    } else if (state.view.name === 'items') {
+      renderItemsPage(root);
+    } else {
+      renderHome(root);
+    }
+  }
+
+  renderApp();
+  subscribeAll();
+})();
+</script>
+</body>
+</html>
