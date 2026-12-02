@@ -460,3 +460,25 @@ git commit -m "chore: switch to production config, clear seed data"
 - 一度 `familyPhoto` をiPad写真に誤って上書きしてしまったため、`config/site` を元の値(`/_blob/6421ad898559c9e661633b9836c96c6f`)に戻し(version 11→12)、正しく `posts/day01.thumbnail` に、既にphotoNumber 04(「思い出のある撮影場所」)で使っているiPadでドレスデザインを見ている写真のURL(`/_blob/c1d3092ef430c2e87aada836c8efae6b`)を設定(version 12→13)。
 - Claude in Chromeで、ホームのヒーローは元の家族写真のまま、記事一覧カードのサムネイルにiPad写真が表示され「写真準備中」の空欄が無いことを確認済み。
 - **Ruling**: 「全体一覧のトップの写真」を記事一覧カードのサムネイルと解釈した(ヒーロー写真は元々準備中ではなかったため)。本人の「これで完成形としたい」という発言を踏まえ、DAY01記事はこれで公開可能な状態として扱う。
+
+## 追記(2026-12-03): GitHub Pagesでアカウント不要の完全公開に移行
+
+本人から「このアーティファクトリンクはClaudeにサインインしないと見れないのでは」と質問があり、確認したところ、Artifactsは「リンクを知っている全員」設定でも閲覧にはClaudeアカウントへのサインインが必須という制約があることが判明。Instagramのフォロワー全員が見られるようにしたいとの要望を受け、GitHub Pagesへの静的サイト移行を提案し、本人が承認。
+
+**作業内容:**
+1. GitHub CLI(`gh`)をHomebrewでインストールし、本人のアカウント(`tenpoint0622-png`)とデバイスコード認証(OAuth、`gh auth login --web`)で連携。1回目は認証コードが`&`付きのbashバックグラウンド起動(`command &`)で発行したため、ツール呼び出しのシェルが終了すると同時にプロセスも終了し、コードが無効化(404)される事故があった。2回目はBashツールの`run_in_background: true`で起動し直し、かつ`gh auth login`の対話プロンプト(「Authenticate Git with your GitHub credentials? (Y/n)」)に`printf 'Y\n' | gh auth login ...`で非対話的に応答させて解決。
+2. `ArtifactData`で`config/site`・`posts/day01`・`items`コレクションの中身を取得。
+3. 本文中の全`/_blob/<id>`参照(13件のユニークな画像)を`Artifact`ツールの`action:"read"`(`path`=資産id、1件ずつ呼び出し。`paths`配列は公開ファイル用で資産には使えなかった)で`docs/assets/photos/`にダウンロード。
+4. Pythonスクリプトで、ダウンロード済み画像の実ファイル名(拡張子込み)を元に、config/postsデータ内の全`/_blob/<id>`文字列を`assets/photos/<id>.<拡張子>`に再帰的に置換し、`docs/data/config.json` / `docs/data/posts.json`(配列、`id`フィールド付与、`postDate`降順ソート済み) / `docs/data/items.json`(空配列)として書き出し。
+5. `site/index.html`を`docs/index.html`としてコピーし、以下を変更:
+   - `window.claude.use('db')`経由のArtifactData購読(`getDb()`/`subscribeAll()`)を、`fetch('data/config.json')`等の静的JSON読み込みに置き換え(`state.dbUnavailable`関連コードも削除)。
+   - Artifact公開時に自動付与される`<!doctype html><html><head>...</head><body>...</body></html>`の骨格を、GitHub Pagesでそのまま配信するため手動で追加(Artifactの元ファイルはこの骨格を持たない)。
+   - `docs/safeUrl.js`のみ、`assets/photos/`で始まる相対パスを許可するよう1行追加(`site/safeUrl.js`は変更していない。Artifact版は引き続き`/_blob/`のみを信頼する設計のまま)。
+6. ローカル(`python3 -m http.server`、`.claude/launch.json`に`static-docs-preview`として登録)でトップページ・記事詳細(写真・ギャラリー・LINEスクショ・PR・チェックリスト・結びまで全ブロック)・アイテムまとめページ(空状態)を目視確認。
+7. `feature/wedding-blog-artifact`ブランチにコミット後、`main`ブランチへfast-forwardマージ(`main`は元々`feature/`の祖先だったため)。
+8. `gh repo create tenpoint0622-png/wedding-photo-blog --public` でリポジトリ作成、`git push`(初回は`http.postBuffer`不足とみられるHTTP 400エラーで失敗、`git config http.postBuffer 524288000`で解決)。
+9. `gh api repos/.../pages -X POST -f "source[branch]=main" -f "source[path]=/docs"` でPages有効化。ビルド完了(`status: built`)を確認後、本番URL https://tenpoint0622-png.github.io/wedding-photo-blog/ で全ページを再確認(home・記事詳細とも画像含め正常表示)。
+
+**今後の運用:** 新しい記事・写真の反映は、従来通りのArtifactData更新に加えて、上記3〜5の手順(画像ダウンロード→JSON再生成→push)をもう一度行う必要がある。詳細と理由は設計ドキュメントの「2026-12-03 追記」に記載。
+
+- **Ruling**: リポジトリは公開(public)にした。GitHub Pagesは無料プランでは公開リポジトリでのみ確実に使えるため、かつ本人の目的が「誰でも見られる」ことそのものなので、公開リポジトリであること自体はリスクではないと判断。リポジトリには`docs/superpowers/plans/`配下のこのような開発ログ(本人とのやり取り・判断根拠)も含まれるが、個人情報・機密情報は含まれないため許容。
