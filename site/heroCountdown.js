@@ -15,10 +15,13 @@ function computeHeroTitle(cfg, today) {
 }
 
 // タイトルが1行に収まるよう、文字数から逆算したフォントサイズ(rem)を返す。
-// 定数26は「440px幅コンテナ・1remあたり16px」を前提にしたおおよその目安。
+// 定数16は「スマホの狭い画面幅(320px機種、左右20pxずつの余白を引いた280px)・
+// 1remあたり16px・全角1文字=1em幅」を前提にした、最も厳しいケースに合わせた目安。
+// 以前は440px(PC/タブレット幅のコンテナ)を前提にしており、実機のスマホ幅では
+// 見出しが1行に収まらず「…」で切れてしまっていた(2026-12-03 スマホで文字が切れる指摘)。
 function fitTitleFontSize(text) {
   var len = Math.max((text || '').length, 1);
-  var size = 26 / len;
+  var size = 16 / len;
   return Math.max(0.85, Math.min(1.9, size)).toFixed(2) + 'rem';
 }
 

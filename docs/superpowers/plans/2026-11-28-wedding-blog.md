@@ -500,3 +500,13 @@ git commit -m "chore: switch to production config, clear seed data"
 - Claude Artifact(version 19)をフルの`files`マップで再publishし、Claude in Chromeで入り口カードをクリック→楽天ROOM(`かな@30代新米ママ のROOM`)に正しく遷移することを確認。
 - GitHub Pages側は`docs/index.html`に同じ2箇所の変更を直接適用(`site/index.html`全体を上書きコピーしようとして、GitHub Pages用に書き換えていた`db`読み込み部分やdoctype骨格を壊しかけたため、コミット前に`git checkout`で取り消し、該当2箇所だけを個別に編集し直した)。`docs/data/config.json`にも`itemsEntryUrl`を追記し、ローカルの静的サーバーで同様に遷移を確認済み。
 - **Ruling**: ごぼうスープPRの`buttonUrl`は本人の訂正通り未設定(`null`)のまま維持。公式サイトのURLが届き次第、別途設定する。
+
+## 追記(2026-12-03 続き3): スマホ幅で見出しが切れる不具合を修正
+
+本人から「スマホで見ると、文字が切れてた！」と報告。ビルトインブラウザ(mobile幅375px)で本番GitHub Pagesを確認したところ、ホーム見出しが「ウェディングフォト撮影ま...」と省略されて表示されていた。
+
+- **原因**: `heroCountdown.js`の`fitTitleFontSize()`は、タイトル文字数から1行に収まるフォントサイズを逆算する純粋関数だが、計算の前提(コンテナ幅440px)が実際のスマホ画面幅(375px、狭い機種は320px)と合っておらず、縮小が足りなかった。CSS側の`h1.title`は`white-space:nowrap; overflow:hidden; text-overflow:ellipsis;`で強制的に1行にしていたため、溢れた分が無言で「…」になっていた。直前の修正で見出しが17文字の固定文言に変わったことでこの誤差が顕在化した。
+- TDD: `heroCountdown.test.js`に「実際の固定見出し文言は、スマホの狭い画面幅(280px想定)でも省略されずに収まる」テストを追加→RED確認(416px > 280px)→`fitTitleFontSize()`の定数を26→16に変更→GREEN確認(`node --test`で41件中41件PASS)。
+- 保険として、`h1.title`のCSSを「1行強制+省略」から「最大2行まで折り返しを許容(`-webkit-line-clamp:2`)」に変更(`site/index.html`・`docs/index.html`両方)。今後また文言が長くなっても無言で切れるのではなく折り返すようにした。
+- ローカル静的プレビュー(`docs/`)で画面幅375px・320pxの両方で見出しが1行に収まることを確認。Claude Artifact側も同内容で再publish(version 20)したが、Chrome拡張(claude-in-chrome)が応答しなかったため目視確認は保留(コードはGitHub Pages側で確認済みのものと同一のため、動作に差異は無いと判断)。
+- **Ruling**: フォントサイズ計算の基準を「最も狭いスマホ画面」に寄せたため、PC/タブレットなど広い画面ではやや余白が増える(以前より少し小さめのフォントサイズになる)が、見出しが切れるより安全側と判断。

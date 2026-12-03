@@ -48,3 +48,14 @@ test('フォントサイズには上限と下限がある', () => {
 test('空文字でも例外にならない', () => {
   assert.doesNotThrow(() => fitTitleFontSize(''));
 });
+
+test('実際の固定見出し文言は、スマホの狭い画面幅でも省略されずに収まる(2026-12-03 スマホで文字が切れる指摘を受けて)', () => {
+  var narrowestMobileContentWidthPx = 280; // 画面幅320px(iPhone SE等)- 左右20pxずつの余白を想定した最悪ケース
+  var title = 'ウェディングフォト撮影までの全記録';
+  var sizePx = parseFloat(fitTitleFontSize(title)) * 16; // 1rem = 16px
+  var estimatedWidthPx = title.length * sizePx; // 全角文字は概ね1文字=1em幅として概算
+  assert.ok(
+    estimatedWidthPx <= narrowestMobileContentWidthPx,
+    'estimated width ' + estimatedWidthPx + 'px exceeds ' + narrowestMobileContentWidthPx + 'px'
+  );
+});
