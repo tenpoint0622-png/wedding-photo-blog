@@ -530,3 +530,12 @@ git commit -m "chore: switch to production config, clear seed data"
 **未実施(本人の明示的な依頼を待つ)**: Claude Artifact側(`site/`が読むdb)への`posts/day02`の反映、`git commit`/`push`(GitHub Pagesへの反映)。
 
 - **Ruling**: 本文のInstagramリンクはクリック不可のまま一旦確定とした。リンクを張るには`text`ブロックのレンダラーにごく小規模な機能追加が必要だが、本文の内容(原稿の文言)自体は変えずに済むため、レイアウト上の制約として許容し、本人に確認の上で必要なら別途対応する。
+
+## 追記(2026-12-08 続き): DAY 02をClaude ArtifactとGitHub Pagesの両方に反映
+
+本人から「両方進める」との指示を受け、保留していた2ステップを実施した。
+
+1. **Claude Artifact側**: 写真3枚を`upload_asset`でアーティファクトのアセットとして追加(`/_blob/8109925924efd92ab4ef71859c116af8`=外観、`/_blob/fce6ab4920bde9a95cd270a989ad4211`=家族3人、`/_blob/c3e26c050783874a66c7f769cf3563c7`=わんわん)。`db_write`(`op:"set"`, `path:"posts/day02"`, `shared_live:"public"`)でdocs/data/posts.jsonと同内容(URLのみ`/_blob/<id>`形式)を書き込み、`db_get`で反映を確認(version 1)。ページ本体の再公開(`publish_version`)は不要(設計ドキュメント通り、dbへの書き込みのみで表示側が自動反映)。
+2. **GitHub Pages側**: `docs/data/posts.json`・新規写真3枚・設計ドキュメント・本ログ・新規`CLAUDE.md`をコミット(`main`ブランチへ直接、これまでの運用通り)してpush。`gh api .../pages/builds/latest`でビルド完了(`status: built`)を確認後、本番URL(`https://tenpoint0622-png.github.io/wedding-photo-blog/#post-day02`)で表示・画像読み込みを確認済み。
+
+補足: ビルトインブラウザでClaude Artifactの表示確認を試みたが、Artifactのdbデータ閲覧にはClaudeへのサインインが必要(ページ自体は公開設定でも、dbの読み込みはサインイン必須)なため、未サインイン状態では403となり目視確認はできなかった。`db_get`でのAPIレベルでの書き込み内容確認で代替した。
