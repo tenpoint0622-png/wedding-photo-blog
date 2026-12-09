@@ -539,3 +539,13 @@ git commit -m "chore: switch to production config, clear seed data"
 2. **GitHub Pages側**: `docs/data/posts.json`・新規写真3枚・設計ドキュメント・本ログ・新規`CLAUDE.md`をコミット(`main`ブランチへ直接、これまでの運用通り)してpush。`gh api .../pages/builds/latest`でビルド完了(`status: built`)を確認後、本番URL(`https://tenpoint0622-png.github.io/wedding-photo-blog/#post-day02`)で表示・画像読み込みを確認済み。
 
 補足: ビルトインブラウザでClaude Artifactの表示確認を試みたが、Artifactのdbデータ閲覧にはClaudeへのサインインが必要(ページ自体は公開設定でも、dbの読み込みはサインイン必須)なため、未サインイン状態では403となり目視確認はできなかった。`db_get`でのAPIレベルでの書き込み内容確認で代替した。
+
+## 追記(2026-12-09): 本文中のリンクをクリック可能にする機能追加(2026-12-08のRulingの解消)
+
+本人が完成したDAY 02記事を見て「リンクのクリックはできないんだもんね。インスタの」と指摘。前回Rulingで保留していた項目について、対応するか確認したところ「対応する」との回答を得たため実施した。
+
+1. **TDD**: `superpowers:test-driven-development`に従い、まず`site/linkifyText.test.js`(8件)を先に書き、`linkifyText.js`が存在しないことによるMODULE_NOT_FOUNDでREDを確認。次に`site/linkifyText.js`を実装(テキストを`{type:'text'|'link', value, url?}`の配列に分解する純粋関数。`https?://`で始まる文字列を検出し、末尾の句読点・かっこ・空白はURLから除外するよう`TRAILING_PUNCTUATION`正規表現でトリム)。8件すべてGREEN確認後、`cd site && node --test`で既存41件+新規8件=49件全件PASSを確認。
+2. **描画側の実装**: `site/index.html`・`docs/index.html`の両方(内容は同一、行番号のみ異なる)に、`el()`ヘルパーの直後へ`renderLinkifiedText(tag, className, text)`関数を追加。`window.linkifyText(text)`で分解した各パートについて、`type:'link'`なら既存の`window.safeUrl()`(javascript:等を弾くallowlist)を通してから`<a target="_blank" rel="noopener noreferrer">`として追加し、それ以外(安全でないURLを含む)は`document.createTextNode`でそのままテキストとして追加する。`renderBodyBlock`の`text`型デフォルト描画(`return el('p', {class:'detail-text', text: block.text || ''})`)をこの`renderLinkifiedText('p', 'detail-text', block.text || '')`に置き換え。`<script src="linkifyText.js">`をsafeUrl.jsの直後に追加。
+3. **目視確認**: ローカル静的プレビューでDAY 02記事のInstagramクレジット行を確認し、`<a href="https://www.instagram.com/_um.studio_productions/" target="_blank" rel="noopener noreferrer">`としてレンダリングされ、かつ前後の文言(改行含む)が一字一句変わっていないことをDOM(`outerHTML`)で確認。コンソールエラー無し。
+4. **git**: `docs/index.html`・`site/index.html`・新規`docs/linkifyText.js`・`site/linkifyText.js`・`site/linkifyText.test.js`をコミット(`d4e93d3`)してpush。`gh api .../pages/builds/latest`でビルド完了を確認後、本番URL(`https://tenpoint0622-png.github.io/wedding-photo-blog/#post-day02`)で実際にリンクが`<a>`タグとしてレンダリングされていることを確認。
+5. **Claude Artifact側**: 今回はコード自体(`index.html`・新規`linkifyText.js`)の変更のため、`db_write`ではなく`publish_files`で再公開(`base_version: 1796263631-7470` → 新バージョン`1796795663-08ba`)。`publish_files`も`upload_asset`と同様にこのセッションの許可ディレクトリ外のファイルを直接指定すると「only files this session is allowed to read can be attached」で拒否されたため、前回と同じ対処(セッションのスクラッチワークスペースにコピーしてから指定)で解決。`list_files`で`linkifyText.js`(1290 bytes)の追加と`index.html`のsize/sha256の更新を確認。Artifact自体の表示確認は、前回と同様サインインが必要なため未実施。
