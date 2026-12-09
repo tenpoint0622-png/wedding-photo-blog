@@ -572,3 +572,14 @@ git commit -m "chore: switch to production config, clear seed data"
 5. ローカル静的プレビューでデスクトップ幅・モバイル幅(375px)の両方で、写真が指定位置に移動し、幅60%・中央寄せで表示されることをスクリーンショットで確認。`node --test`(49件)全件既存どおりPASS。
 6. git commit(`5eeac4b`)・push後、`gh api .../pages/builds/latest`でビルド完了を確認。本番URLで`img[src*="c9091fd2"]`の親要素クラスが`photo-block photo-block--narrow`、計算後の幅が264px(60%相当)、直前のテキストが「〜話していく中で決めました。」であることをJS実行で確認(なお確認の最初の試行では、同一タブで以前に開いていたGitHub Pagesのindex.htmlがブラウザのHTTPキャッシュに残っておりズレた結果が出たため、`fetch(url,{cache:'reload'})`→`location.reload()`で再度解消。2026-12-08の写真追加時に遭遇したキャッシュ現象と同種)。
 7. Claude Artifact側: dbの`posts/day02`を`db_write`(`op:"update"`, `ifVersion:2`)でbody配列(並び替え・`narrow:true`追加)のみ更新しversion 3に。コード側は`publish_files`で`site/index.html`を再公開(`base_version:1796795663-08ba`→新バージョン`1796797572-dac8`)。
+
+## 追記(2026-12-09 続き3): DAY 02のホームカード用サムネイルを差し替え
+
+「次の記事(衣装決定)に取りかかりましょう」とヒアリングを始めた直後、本人から「あ、トップのこの記事を読む前までの写真は変更したい」と割り込みでフィードバックが入った。ホーム一覧の`post-thumb`(各カードの「記事を読む→」の上の写真、`post.thumbnail`フィールド)の話だと解釈し、どの写真に変えるか選択肢(うめさんとの写真/メインビジュアル/犬の写真/別の新しい写真)を提示して確認。
+
+1. 本人からイチョウの木の下で母娘が写っている新しい写真(より引きで撮られたカット)が届いた。元画像は1179×2556のiPhoneスクリーンショット形式で上下に黒帯があり、DAY1の時と同様の黒帯除去が必要だった。
+2. 黒帯の境界を目視ではなく`ffmpeg -loop 1 -i <file> -vf cropdetect=24:2:0 -frames:v 5 -f null -`で自動検出(`crop=1178:2096:0:230`、黒以外の領域を機械的に特定)し、`ffmpeg -vf crop=1178:2096:0:230`で切り出し。目視でも黒帯が完全に除去されていることを確認。
+3. 他の写真と同じ処理(`sips -Z 900 --setProperty formatOptions 82`)でJPEG化(506×900、約238KB、他の写真より情報量が多いためやや大きめ)し、MD5ハッシュ名(`c46393683c98491b74c72752348bea10.jpg`)で`docs/assets/photos/`に追加。
+4. `docs/data/posts.json`のDAY2 `thumbnail`フィールドのみを新しい写真に変更(本文中の`gallery`ブロックの家族3人写真はそのまま維持、ホームカード表示にのみ影響するフィールドのため)。
+5. ローカル静的プレビューと本番GitHub Pages両方で、ホーム一覧のDAY2カードの写真が切り替わっていることをJS実行(`querySelectorAll('.post-thumb img')`)で確認。`node --test`(49件)全件PASS。
+6. Claude Artifact側: `upload_asset`で写真を追加(`/_blob/bf7fe01c6d9c950e4c39184fb5218bc7`)、`db_write`(`op:"update"`, `ifVersion:3`)で`thumbnail`フィールドのみ更新しversion 4に。コード変更はないため`publish_files`は不要。git commit(`e7e0142`)・push、ビルド完了確認済み。
