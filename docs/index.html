@@ -281,6 +281,7 @@
 
 <script src="computeBadge.js"></script>
 <script src="safeUrl.js"></script>
+<script src="linkifyText.js"></script>
 <script src="heroCountdown.js"></script>
 <script src="toc.js"></script>
 <script src="prevNext.js"></script>
@@ -385,6 +386,23 @@
       });
     }
     (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  // 本文の text ブロック用。原稿の文言は変えず、URL部分だけをaタグ化して描画する。
+  function renderLinkifiedText(tag, className, text) {
+    var node = document.createElement(tag);
+    node.className = className;
+    window.linkifyText(text || '').forEach(function (part) {
+      if (part.type === 'link') {
+        var href = window.safeUrl(part.url);
+        if (href) {
+          node.appendChild(el('a', { href: href, target: '_blank', rel: 'noopener noreferrer', text: part.value }));
+          return;
+        }
+      }
+      node.appendChild(document.createTextNode(part.value));
+    });
     return node;
   }
 
@@ -614,7 +632,7 @@
       ]);
     }
 
-    return el('p', { class: 'detail-text', text: block.text || '' });
+    return renderLinkifiedText('p', 'detail-text', block.text || '');
   }
 
   function renderPostDetail(root, postId) {
