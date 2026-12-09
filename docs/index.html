@@ -178,6 +178,9 @@
   .detail-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .detail-photo .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); }
   .photo-caption { color: var(--muted); font-size: 0.78rem; margin: 6px 0 0; text-align: center; }
+  /* 本文中の単独写真を、本人の希望でひとまわり小さく・中央寄せで表示するための修飾クラス */
+  .photo-block--narrow { display: flex; justify-content: center; }
+  .photo-block--narrow .detail-photo { width: 60%; }
   .disclosure {
     font-size: 0.78rem;
     color: var(--muted);
@@ -537,7 +540,8 @@
     if (block.type === 'photo') {
       var photo = photoSlot(block, 'detail-photo', isPreview);
       if (!photo) return null;
-      return el('div', {}, [photo, block.caption ? el('p', { class: 'photo-caption', text: block.caption }) : null]);
+      var wrapClass = block.narrow === true ? 'photo-block photo-block--narrow' : 'photo-block';
+      return el('div', { class: wrapClass }, [photo, block.caption ? el('p', { class: 'photo-caption', text: block.caption }) : null]);
     }
 
     if (block.type === 'photoCompare') {

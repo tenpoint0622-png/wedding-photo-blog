@@ -316,14 +316,15 @@
         "type": "text"
       },
       {
-        "text": "うめさんのInstagramはこちらです→ @_um.studio_productions\nhttps://www.instagram.com/_um.studio_productions/",
-        "type": "text"
-      },
-      {
+        "narrow": true,
         "photoNumber": "02",
         "placeholderLabel": "うめさんと一緒に撮った写真(ロケハン当日、打ち合わせの合間に撮ったオフショット)",
         "type": "photo",
         "url": "assets/photos/c9091fd297b2bed7edf398e2310cf8ca.jpg"
+      },
+      {
+        "text": "うめさんのInstagramはこちらです→ @_um.studio_productions\nhttps://www.instagram.com/_um.studio_productions/",
+        "type": "text"
       },
       {
         "id": "h-03",
