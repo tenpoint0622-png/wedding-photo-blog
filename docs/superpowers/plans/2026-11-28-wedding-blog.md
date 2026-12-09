@@ -560,3 +560,15 @@ git commit -m "chore: switch to production config, clear seed data"
 4. **ローカル検証でのトラブルシューティング**: ローカル静的プレビューで`location.reload()`しても新しい写真ブロックが描画されない現象が発生。`fetch('data/posts.json', {cache:'no-store'})`では新データが取れるのに、アプリ自身の通常`fetch()`(キャッシュ有効)では旧データが返っていることを特定(ブラウザのHTTPディスクキャッシュが、同一オリジン・同一パスの`data/posts.json`を以前のプレビューセッションからキャッシュしたまま再利用していた)。`fetch(url, {cache:'reload'})`で一度ネットワーク経由にキャッシュを更新してから`location.reload()`することで解消し、13個の本文ブロックすべて(新しい写真含む)がレンダリングされることを確認。**これはローカル静的サーバー検証に特有の問題であり、本番GitHub Pagesの挙動やコードの不具合ではない**(本番環境は別オリジン・別タイミングのリクエストのため通常は再現しない)。
 5. `node --test`(49件)全件既存どおりPASS。`git commit`(`6897fcf`)・push後、`gh api .../pages/builds/latest`でビルド完了を確認し、本番URLで4枚すべての画像(新しい写真含む)のURLが正しく読み込まれていることを確認。
 6. Claude Artifact側: `upload_asset`で写真を追加(`/_blob/7310608c8c94c7716e3322fa24586c19`)。`db_get`で現在のdoc(version 1)を読んでから、本文全体・写真番号の振り直しを反映した新しいbody配列で`db_write`(`op:"set"`, `ifVersion:1`)を実行し、version 2に更新。`db_get`で再読み込みし、docs側と完全に一致する内容になっていることを確認。
+
+## 追記(2026-12-09 続き2): カメラマン写真の位置調整・圧迫感の緩和
+
+本人から2件のフィードバックが続けて届き、対応した。「話していく中で決めました。の後にこの画像入れて」(位置指定)と、作業の途中で「写真もうちょっと引きでもいいかも圧迫感がすごい」(写真の見え方への指摘)。
+
+1. **位置の移動**: `docs/data/posts.json`のDAY2本文で、`photo`型ブロックをInstagramクレジット行の直後(03節見出し手前)から、「〜話していく中で決めました。」のtextブロック直後・Instagramクレジット行の手前に移動。bodyの配列順を入れ替えるだけで対応(`renderBodyBlock`は配列順にそのまま描画するためコード変更不要)。
+2. **圧迫感の原因調査**: `renderBodyBlock`の`photo`型が使う`.detail-photo`のCSS(`aspect-ratio: 4/3` + `img{object-fit:cover}`)を確認したところ、縦長(506×900、アスペクト比約0.56)の写真を横長4:3(アスペクト比約1.33)の枠に収める際、`object-fit:cover`が上下を大きくトリミングして中央(人物の顔・上半身)だけを大きくズームして見せる挙動になっていることが判明。これが「圧迫感」の正体。
+3. 本人に3択(別の写真に差し替え/このまま表示サイズを小さめに/今回は使わない)で確認したところ「このまま・表示サイズを小さめに」を選択。**Ruling**: トリミングの比率自体(どの部分が写るか)は変えず、画面上の占有幅だけを縮小する対応とした。トリミングそのものを変えるには別の写真(より引きで撮った素材)が必要なため、今回のスコープ外とした。
+4. **実装**: `photo`型ブロックに任意フィールド`narrow: true`を新設。trueの場合、ラッパーに`photo-block--narrow`クラスを付与し、新規CSS(`.photo-block--narrow{display:flex;justify-content:center} .photo-block--narrow .detail-photo{width:60%}`)で中央寄せ・幅60%表示にする。`site/index.html`・`docs/index.html`の両方(`el()`でのクラス分岐・CSS追加)に同じ変更を適用。既存の`photo`ブロック(`narrow`未設定)の見た目・挙動には影響しない後方互換の追加。
+5. ローカル静的プレビューでデスクトップ幅・モバイル幅(375px)の両方で、写真が指定位置に移動し、幅60%・中央寄せで表示されることをスクリーンショットで確認。`node --test`(49件)全件既存どおりPASS。
+6. git commit(`5eeac4b`)・push後、`gh api .../pages/builds/latest`でビルド完了を確認。本番URLで`img[src*="c9091fd2"]`の親要素クラスが`photo-block photo-block--narrow`、計算後の幅が264px(60%相当)、直前のテキストが「〜話していく中で決めました。」であることをJS実行で確認(なお確認の最初の試行では、同一タブで以前に開いていたGitHub Pagesのindex.htmlがブラウザのHTTPキャッシュに残っておりズレた結果が出たため、`fetch(url,{cache:'reload'})`→`location.reload()`で再度解消。2026-12-08の写真追加時に遭遇したキャッシュ現象と同種)。
+7. Claude Artifact側: dbの`posts/day02`を`db_write`(`op:"update"`, `ifVersion:2`)でbody配列(並び替え・`narrow:true`追加)のみ更新しversion 3に。コード側は`publish_files`で`site/index.html`を再公開(`base_version:1796795663-08ba`→新バージョン`1796797572-dac8`)。
