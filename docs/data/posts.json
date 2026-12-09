@@ -320,6 +320,12 @@
         "type": "text"
       },
       {
+        "photoNumber": "02",
+        "placeholderLabel": "うめさんと一緒に撮った写真(ロケハン当日、打ち合わせの合間に撮ったオフショット)",
+        "type": "photo",
+        "url": "assets/photos/c9091fd297b2bed7edf398e2310cf8ca.jpg"
+      },
+      {
         "id": "h-03",
         "label": "03｜見つけた新しいフォトスポットと、かけがえのない1枚",
         "type": "heading"
@@ -339,12 +345,12 @@
       {
         "photos": [
           {
-            "photoNumber": "02",
+            "photoNumber": "03",
             "placeholderLabel": "家族3人がそろって写っている貴重な1枚(ロケハン中の自然な表情が伝わるカット)",
             "url": "assets/photos/444f8da015a6f9cc3a5646f1d7ae2b15.jpg"
           },
           {
-            "photoNumber": "03",
+            "photoNumber": "04",
             "placeholderLabel": "道中で出会ったワンワンを娘が触らせてもらっている写真",
             "url": "assets/photos/a70d749c96a8d0a876991bbe4bec929c.jpg"
           }
