@@ -549,3 +549,14 @@ git commit -m "chore: switch to production config, clear seed data"
 3. **目視確認**: ローカル静的プレビューでDAY 02記事のInstagramクレジット行を確認し、`<a href="https://www.instagram.com/_um.studio_productions/" target="_blank" rel="noopener noreferrer">`としてレンダリングされ、かつ前後の文言(改行含む)が一字一句変わっていないことをDOM(`outerHTML`)で確認。コンソールエラー無し。
 4. **git**: `docs/index.html`・`site/index.html`・新規`docs/linkifyText.js`・`site/linkifyText.js`・`site/linkifyText.test.js`をコミット(`d4e93d3`)してpush。`gh api .../pages/builds/latest`でビルド完了を確認後、本番URL(`https://tenpoint0622-png.github.io/wedding-photo-blog/#post-day02`)で実際にリンクが`<a>`タグとしてレンダリングされていることを確認。
 5. **Claude Artifact側**: 今回はコード自体(`index.html`・新規`linkifyText.js`)の変更のため、`db_write`ではなく`publish_files`で再公開(`base_version: 1796263631-7470` → 新バージョン`1796795663-08ba`)。`publish_files`も`upload_asset`と同様にこのセッションの許可ディレクトリ外のファイルを直接指定すると「only files this session is allowed to read can be attached」で拒否されたため、前回と同じ対処(セッションのスクラッチワークスペースにコピーしてから指定)で解決。`list_files`で`linkifyText.js`(1290 bytes)の追加と`index.html`のsize/sha256の更新を確認。Artifact自体の表示確認は、前回と同様サインインが必要なため未実施。
+
+## 追記(2026-12-09 続き): DAY 02にカメラマン(うめさん)との写真を追加
+
+本人から「梅さんと取った写真があるのでそれも追加できる?」との依頼を受け、インスタのストーリースクリーンショット(2名の顔にハートスタンプ済み、`@_um.studio_productions`のクレジット文字入り)を受け取って追加した。
+
+1. 画像を受領(1179×2096)。既存のDAY2写真と同じ処理で`sips -Z 900 --setProperty formatOptions 82`により506×900・約81KBに縮小圧縮し、MD5ハッシュ名(`c9091fd297b2bed7edf398e2310cf8ca.jpg`)で`docs/assets/photos/`に追加。
+2. `docs/data/posts.json`のDAY2本文に、既存の02節(うめさん紹介)のInstagramクレジット行の直後・03節見出しの手前へ、独立した`photo`型ブロック(`photoNumber:"02"`、キャプション無し)として挿入。**Ruling**: 配置位置・キャプション有無は本人から明示の指定が無かったため、カメラマン紹介の文脈に最も自然につながる位置(Instagramリンクの直後)を選び、DAY1の単独`photo`ブロックの慣例(キャプション無し)に合わせた。もし本人の意図と違えば、位置の移動は容易(bodyの配列順を入れ替えるだけ)。
+3. 新規写真の`photoNumber:"02"`が既存`gallery`ブロック内の写真(元々`02`・`03`)と重複するため、ギャラリー側を`03`・`04`に振り直した(docs側・Artifact db側の両方で統一)。
+4. **ローカル検証でのトラブルシューティング**: ローカル静的プレビューで`location.reload()`しても新しい写真ブロックが描画されない現象が発生。`fetch('data/posts.json', {cache:'no-store'})`では新データが取れるのに、アプリ自身の通常`fetch()`(キャッシュ有効)では旧データが返っていることを特定(ブラウザのHTTPディスクキャッシュが、同一オリジン・同一パスの`data/posts.json`を以前のプレビューセッションからキャッシュしたまま再利用していた)。`fetch(url, {cache:'reload'})`で一度ネットワーク経由にキャッシュを更新してから`location.reload()`することで解消し、13個の本文ブロックすべて(新しい写真含む)がレンダリングされることを確認。**これはローカル静的サーバー検証に特有の問題であり、本番GitHub Pagesの挙動やコードの不具合ではない**(本番環境は別オリジン・別タイミングのリクエストのため通常は再現しない)。
+5. `node --test`(49件)全件既存どおりPASS。`git commit`(`6897fcf`)・push後、`gh api .../pages/builds/latest`でビルド完了を確認し、本番URLで4枚すべての画像(新しい写真含む)のURLが正しく読み込まれていることを確認。
+6. Claude Artifact側: `upload_asset`で写真を追加(`/_blob/7310608c8c94c7716e3322fa24586c19`)。`db_get`で現在のdoc(version 1)を読んでから、本文全体・写真番号の振り直しを反映した新しいbody配列で`db_write`(`op:"set"`, `ifVersion:1`)を実行し、version 2に更新。`db_get`で再読み込みし、docs側と完全に一致する内容になっていることを確認。
