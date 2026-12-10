@@ -462,7 +462,9 @@
     var safe = window.safeUrl(spec.url);
     var box = el('div', { class: className });
     if (safe) {
-      var img = el('img', { src: safe, loading: 'lazy', alt: '' });
+      var imgAttrs = { src: safe, loading: 'lazy', alt: '' };
+      if (spec.objectPosition) imgAttrs.style = 'object-position: ' + spec.objectPosition;
+      var img = el('img', imgAttrs);
       img.addEventListener('error', function () {
         box.innerHTML = '';
         box.appendChild(el('div', { class: 'placeholder', text: '写真を読み込めませんでした' }));
