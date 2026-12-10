@@ -517,7 +517,11 @@
       root.appendChild(el('div', { class: 'empty-state', text: 'まだ記事がありません。最初の記録をおたのしみに。' }));
     } else {
       var list = el('div', { class: 'post-list' });
-      state.posts.forEach(function (post) {
+      // 新しい記事(投稿日が撮影日に近いもの)が上にくるよう、投稿日の降順で表示する。
+      var sortedPosts = state.posts.slice().sort(function (a, b) {
+        return new Date(b.postDate) - new Date(a.postDate);
+      });
+      sortedPosts.forEach(function (post) {
         var badge = window.computeBadge(post, cfg, new Date());
         var card = el('a', { class: 'post-card', href: '#post-' + post.id }, [
           photoBox(post.thumbnail, 'post-thumb', ''),
