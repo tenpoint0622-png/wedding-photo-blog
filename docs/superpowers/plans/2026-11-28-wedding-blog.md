@@ -603,3 +603,14 @@ git commit -m "chore: switch to production config, clear seed data"
 2. 「のんちゃんのミルクバス撮影をしてくれたカメラマンさん」という長い説明がintroと本文冒頭の2箇所でほぼ同一文言のまま重複 → introの方を簡略化し、詳しい説明は本文(見出し01)の1箇所のみに残した。
 
 `node --test`(49件)全件PASS。git commit(`e15dbcb`)・push、Claude Artifact側はdb(`posts/day03`をversion 2に更新)とコード(`publish_files`でversion `1796885437-393a`に更新)の両方を反映、本番URLで確認済み。
+
+## 追記(2026-12-10 続き2): 記事の並び順・カウントダウン日数の修正
+
+「やっぱりはじめに戻そう」という発言が何を指すか確認したところ、実際は別件で「新しい記事を上に」「ロケハンと衣装決定のカウントダウンが実際の時系列と逆」という2点の修正依頼だった。
+
+1. 本人の説明によると、実際の時系列は「衣装決定(8日前)→ロケハン(7日前)」の順(これまでの記事は「ロケハン=9日前、衣装決定=8日前」という誤った順序になっていた)。`day02`(ロケハン)の`dayLabel`を"DAY 03"、`daysUntilShoot`を7、`postDate`を"2026-12-03"に変更。`day03`(衣装決定)の`dayLabel`を"DAY 02"に変更(日数・投稿日は変更なし)。本文中の「撮影まであと9日」「撮影まで、あと9日。」も、ロケハン側だけ「あと7日」に修正。
+2. ホーム画面の記事一覧を`postDate`の降順でソートして表示するよう`renderHome()`を修正(`site/index.html`・`docs/index.html`両方)。これにより今後の新規記事も自動的に一番上に表示される。`prevNext.js`の`getPrevNext`は元々`postDate`昇順でソートする実装だったため変更不要だった。
+
+**Ruling**: `id`フィールド(`day02`/`day03`)はURLアンカー用の内部キーとして扱い、表示用の`dayLabel`とは独立させた(idは変更せず、dayLabelだけ入れ替えた)。idも時系列に合わせて入れ替えると、将来この記事へのリンクが変わるリスクがあるため、最小限の変更に留めた。
+
+`node --test`(49件)全件PASS。git commit(`0e567ad`)・push、Claude Artifact側もdb(`posts/day02`version 5、`posts/day03`version 3)とコード(`publish_files`、version `1796888419-66f7`)の両方を反映、本番URLで並び順・DAYラベル・日数表示を確認済み。
