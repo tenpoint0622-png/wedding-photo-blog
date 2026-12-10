@@ -596,3 +596,10 @@ git commit -m "chore: switch to production config, clear seed data"
 6. git commit(`0ba8b22`)・push、`gh api .../pages/builds/latest`でビルド完了を確認。本番URLで`#post-day03`の表示とすべての写真の200 OKを確認。
 
 **Ruling**: 夫の衣装(茶色のタキシード、シックでモダン)の詳細は、本人の明示的な指示で本文に書かず、「本番の撮影のお楽しみに」というテイザー表現にとどめた。これは原稿の捏造ではなく、本人が意図的に伏せた情報であることに注意。
+
+## 追記(2026-12-10 続き): 公開直後のフィードバック2件に対応
+
+1. ジャケット写真(photoNumber "05")でヘアセットした髪が見切れている → `.detail-photo`の`aspect-ratio:4/3`+`object-fit:cover`が原因(縦長画像の中央付近しか表示されない)。photoブロックに任意の`objectPosition`フィールドを新設し、`photoSlot()`で指定時に`<img>`へ`style="object-position: ..."`を付与するよう`site/index.html`・`docs/index.html`を修正。該当写真に`objectPosition: "top"`を設定し、髪が見えることをローカル・本番両方で確認。
+2. 「のんちゃんのミルクバス撮影をしてくれたカメラマンさん」という長い説明がintroと本文冒頭の2箇所でほぼ同一文言のまま重複 → introの方を簡略化し、詳しい説明は本文(見出し01)の1箇所のみに残した。
+
+`node --test`(49件)全件PASS。git commit(`e15dbcb`)・push、Claude Artifact側はdb(`posts/day03`をversion 2に更新)とコード(`publish_files`でversion `1796885437-393a`に更新)の両方を反映、本番URLで確認済み。
