@@ -483,11 +483,7 @@
     "subtitle": "一時保育から帰ってきたら、娘の目の下に傷が。撮影直前に起きた、ひやっとした出来事の記録。",
     "excerpt": "一時保育でできた目の下の傷と、1歳のお祝い撮影の時のものもらい経験。撮影直前のハプニングと、そこから見えてきたイヤイヤ期との向き合い方。",
     "thumbnail": "assets/photos/719b08de0d8e0d4c062c521ae024501a.jpg",
-    "mainVisual": {
-      "photoNumber": "01",
-      "placeholderLabel": "目の下にできた傷(記事の顔になる一枚)",
-      "url": "assets/photos/67d08a93908e98e1a839fa8ebaf495da.jpg"
-    },
+    "mainVisual": null,
     "intro": "撮影まであと5日。\n今日は、娘の顔に傷ができていた日のことを書いておきます。",
     "body": [
       {
@@ -503,7 +499,8 @@
         "type": "photo",
         "photoNumber": "02",
         "placeholderLabel": "目の下にできた傷のアップ",
-        "url": "assets/photos/67d08a93908e98e1a839fa8ebaf495da.jpg"
+        "url": "assets/photos/67d08a93908e98e1a839fa8ebaf495da.jpg",
+        "objectPosition": "top"
       },
       {
         "type": "heading",
